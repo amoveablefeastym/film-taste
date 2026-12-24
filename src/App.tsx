@@ -223,9 +223,9 @@ function SwipeScreen() {
     setHistory((items) => items.slice(0, -1))
   }
 
-  function openRating() {
+  function openRating(stars?: number) {
     if (locked.current || gesture.current || previous?.mark !== 'seen') return
-    setDraft({ stars: previous.stars ?? 0, note: previous.note ?? '' })
+    setDraft({ stars: stars ?? previous.stars ?? 0, note: previous.note ?? '' })
     setRatingIndex(previousIndex)
   }
 
@@ -267,7 +267,6 @@ function SwipeScreen() {
             const active = filmIndex === index
             const entry = history[filmIndex]
             const peek = Math.abs(filmIndex - index) <= 1
-            const canRate = peek && !rating && filmIndex === previousIndex && entry?.mark === 'seen'
             const storedNote = rating && active ? draft.note : entry?.note
             return (
               <div key={film?.title ?? (slot === 0 ? 'leader' : 'end')} className="relative grid h-[var(--pitch)] grid-cols-[28px_minmax(0,1fr)_28px] items-start">
@@ -296,32 +295,15 @@ function SwipeScreen() {
                     </div>
                   )}
                   {!active && <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-stock/60 backdrop-saturate-[.7]" />}
-                  {entry && !rating && !canRate && !(active && pending) && (
+                  {entry && !rating && !(active && pending) && (
                     <span aria-label={actions.find(({ id }) => id === entry.mark)?.label} role="img" className="absolute right-2 bottom-2 flex size-9 items-center justify-center bg-stock p-1 text-[26px] text-amber">
                       <Ink mark={entry.mark} />
                     </span>
                   )}
-                  {(canRate || (storedNote && entry?.mark === 'seen')) && (
+                  {storedNote && entry?.mark === 'seen' && (
                     <div className="pointer-events-none absolute inset-x-0 bottom-0">
-                      {storedNote && entry?.mark === 'seen' && (
-                        <span className={`ml-2 block w-fit max-w-[calc(100%-64px)] -rotate-2 bg-stock/90 px-2 py-1 text-left font-hand text-[25px] leading-[.86] break-words text-paper ${canRate ? 'mb-2' : 'mb-3'}`}>{storedNote}</span>
-                      )}
-                      {canRate && (
-                        <button ref={ratingButton} type="button" onClick={openRating} className="group pointer-events-auto flex min-h-14 w-full cursor-pointer items-center justify-between gap-2 border-t border-[#39271d] bg-stock px-3 py-1.5 text-left text-paper focus-visible:outline-offset-[-3px]">
-                          <span className="grid min-w-0 gap-0.5">
-                            <span className="text-sm leading-[18px] text-secondary">{film?.title}</span>
-                            <span className="flex flex-wrap items-baseline gap-x-2 text-base leading-5 font-semibold">
-                              {entry.stars && (
-                                <>
-                                  <span className="text-sm tabular-nums text-secondary" aria-hidden="true">{entry.stars}/5 ·</span>
-                                  <span className="sr-only">{entry.stars} out of 5. </span>
-                                </>
-                              )}
-                              <span className="underline decoration-amber underline-offset-4 group-hover:text-amber">{entry.stars || entry.note ? 'Edit rating' : 'Rate previous film'}</span>
-                            </span>
-                          </span>
-                          <span aria-hidden="true" className="size-9 shrink-0 text-[26px] text-amber"><Ink mark="seen" /></span>
-                        </button>
+                      {(
+                        <span className={`ml-2 block w-fit max-w-[calc(100%-64px)] -rotate-2 bg-stock/90 px-2 py-1 text-left font-hand text-[25px] leading-[.86] break-words text-paper mb-3`}>{storedNote}</span>
                       )}
                     </div>
                   )}
@@ -343,6 +325,21 @@ function SwipeScreen() {
             )
           })}
         </div>
+
+        {!rating && !pending && previous?.mark === 'seen' && (
+          <div key={previousIndex} role="group" aria-label={`Rate ${films[previousIndex].title}`} className="absolute inset-x-[34px] bottom-3 z-30 bg-[#f4f3f0] px-2 pt-2.5 pb-1 text-[#161314] shadow-[0_8px_24px_#000a] [animation:rise_260ms_cubic-bezier(.2,.8,.3,1)_both]">
+            <p className="text-[15px] leading-5 font-semibold">
+              {previous.stars ? 'You rated' : 'How was'} <em className="font-title">{films[previousIndex].title}</em>{previous.stars ? '' : '?'}
+            </p>
+            <div className="flex justify-center">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button ref={star === 1 ? ratingButton : undefined} key={star} type="button" aria-label={`Rate ${star} out of 5`} onClick={() => openRating(star)} className="grid size-11 cursor-pointer place-items-center text-[30px] leading-none text-[#b01c0a]">
+                  {star <= (previous.stars ?? 0) ? '★' : '☆'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       <div aria-live="polite" aria-atomic="true" className="mt-[27px] w-full px-5">

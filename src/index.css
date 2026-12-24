@@ -22,6 +22,11 @@
   --color-profile-red: #b01c0a;
 }
 
+@keyframes rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @keyframes ink-settle {
   from { width: 148px; height: 116px; right: 50%; bottom: 50%; transform: translate(50%, 50%); font-size: 86px; background: transparent; }
   to { width: 36px; height: 36px; right: 8px; bottom: 8px; transform: translate(0, 0); font-size: 26px; }
