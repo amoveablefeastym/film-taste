@@ -264,11 +264,11 @@ function SwipeScreen() {
   return (
     <main onKeyDown={onKeyDown} className="mx-auto flex min-h-[var(--screen-height)] w-full max-w-[390px] flex-col items-center text-center">
       <p id="gesture-help" className="sr-only">Swipe left to mark Want to, right for Seen it, or down to skip. You can also use the arrow keys or the buttons below.</p>
-      <section aria-label="Film strip" aria-describedby="gesture-help" style={{ '--below': rating ? '262px' : '210px' } as CSSProperties} className="[transition:--below_280ms_ease] relative isolate h-[var(--strip)] w-[calc(100%-16px)] overflow-hidden bg-stock shadow-[inset_1px_0_#2b1c17,inset_-1px_0_#2b1c17] [--pitch:calc(var(--still)+14px)] [--strip:clamp(340px,calc(var(--screen-height)_-_var(--below)),580px)] [--still:clamp(240px,calc(var(--strip)_-_200px),380px)] [--track-top:calc(50%_-_var(--still)/2_-_var(--pitch))]">
+      <section aria-label="Film strip" aria-describedby="gesture-help" style={{ '--below': rating ? '262px' : '210px', '--at': index } as CSSProperties} className="[transition:--below_480ms_cubic-bezier(.45,0,.2,1),--at_480ms_cubic-bezier(.45,0,.2,1)] motion-reduce:[transition:none] relative isolate h-[var(--strip)] w-[calc(100%-16px)] overflow-hidden bg-stock shadow-[inset_1px_0_#2b1c17,inset_-1px_0_#2b1c17] [--pitch:calc(var(--still)+14px)] [--strip:clamp(340px,calc(var(--screen-height)_-_var(--below)),580px)] [--still:clamp(240px,calc(var(--strip)_-_200px),380px)] [--track-top:calc(50%_-_var(--still)/2_-_var(--pitch))]">
         <FilmGrain />
         <div
-          className="absolute inset-x-0 top-[var(--track-top)] transition-transform duration-300 ease-[cubic-bezier(.22,.72,.24,1)]"
-          style={{ transform: `translateY(calc(var(--pitch) * ${-index}))` }}
+          className="absolute inset-x-0 top-[var(--track-top)]"
+          style={{ transform: 'translateY(calc(var(--pitch) * var(--at) * -1))' }}
         >
           {slots.map((film, slot) => {
             const filmIndex = slot - 1
@@ -343,7 +343,7 @@ function SwipeScreen() {
       </div>
 
       {rating ? (
-        <form id="rating-form" className="mt-2 flex w-full max-w-[342px] flex-col items-center px-4 [animation:rise_350ms_ease-out_both]" onSubmit={(event) => { event.preventDefault(); finishRating(true) }}>
+        <form id="rating-form" className="mt-2 flex w-full max-w-[342px] flex-col items-center px-4 [animation:rise_480ms_cubic-bezier(.45,0,.2,1)_both]" onSubmit={(event) => { event.preventDefault(); finishRating(true) }}>
           <p className="font-hand text-[30px] leading-none text-amber">how was it?</p>
           <div ref={starGroup} tabIndex={-1} role="group" aria-label="Rating out of five" className="flex !outline-none">
             {[1, 2, 3, 4, 5].map((star) => (
@@ -359,7 +359,7 @@ function SwipeScreen() {
           </label>
         </form>
       ) : current ? (
-        <div aria-label="Mark film" role="group" className="mt-2.5 grid w-[calc(100%-48px)] grid-cols-3 gap-2">
+        <div aria-label="Mark film" role="group" className="mt-2.5 grid w-[calc(100%-48px)] [animation:fade-in_420ms_ease-out_both] grid-cols-3 gap-2">
           {actions.map(({ id, label }) => {
             const selected = highlight === id
             return (

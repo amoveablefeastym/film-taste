@@ -75,3 +75,13 @@
   inherits: true;
   initial-value: 210px;
 }
+
+@property --at {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
