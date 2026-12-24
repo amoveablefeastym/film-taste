@@ -8,8 +8,8 @@ import Thumbnail from './Thumbnail'
 
 const markLabels: Record<Mark, string> = { want: 'Want to watch', skip: 'Skipped', seen: 'Seen' }
 const textAction = 'inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4 hover:text-amber'
-const primaryAction = 'inline-flex min-h-11 cursor-pointer items-center justify-center bg-amber px-3 py-2 text-center text-sm font-semibold text-stock enabled:hover:bg-[#ffca6e] disabled:cursor-default disabled:bg-[#30231f] disabled:text-secondary'
-const secondaryAction = 'inline-flex min-h-11 cursor-pointer items-center justify-center border border-[#79583d] px-3 py-2 text-center text-sm font-semibold text-paper enabled:hover:text-amber disabled:cursor-default disabled:text-secondary'
+const primaryAction = 'inline-flex min-h-11 cursor-pointer items-center justify-center bg-amber px-3 py-2 text-center text-sm font-semibold text-page enabled:hover:bg-[#8f1606] disabled:cursor-default disabled:bg-[#e5ddd5] disabled:text-secondary'
+const secondaryAction = 'inline-flex min-h-11 cursor-pointer items-center justify-center border border-[#a8968c] px-3 py-2 text-center text-sm font-semibold text-paper enabled:hover:text-amber disabled:cursor-default disabled:text-secondary'
 
 function Perforations() {
   return (
@@ -94,7 +94,7 @@ export default function Library({ startSelecting = false }: { startSelecting?: b
   return (
     <main className="mx-auto flex min-h-[var(--screen-height)] w-full max-w-[560px] flex-col bg-page text-paper">
       <header className="px-6 pt-4 pb-6">
-        <div className="flex min-h-11 items-center justify-between gap-2 border-b border-[#543a2e]">
+        <div className="flex min-h-11 items-center justify-between gap-2 border-b border-[#cbbdb5]">
           <p className="text-sm font-semibold tracking-[.1em] text-amber uppercase">Swipe history</p>
           {history.length > 0 && <button ref={selectionToggle} type="button" aria-pressed={selecting} onClick={toggleSelection} className={`${textAction} cursor-pointer text-amber`}>{selecting ? 'Cancel selection' : 'Select'}</button>}
         </div>
@@ -106,7 +106,7 @@ export default function Library({ startSelecting = false }: { startSelecting?: b
         <div className="grid gap-4 px-6 pb-8" aria-label="Marked films">
           {Array.from({ length: rows }, (_, row) => (
             <div key={row}>
-              <div aria-hidden="true" className="mb-1 flex justify-between font-mono text-xs tracking-[.12em] text-[#bea080]">
+              <div aria-hidden="true" className="mb-1 flex justify-between font-mono text-xs tracking-[.12em] text-[#635a55]">
                 <span>ROLL {String(row + 1).padStart(2, '0')}</span><span>35 MM</span>
               </div>
               <ul className="grid grid-cols-3 gap-2 border-y border-[#3e2a21] bg-stock px-2">
@@ -129,11 +129,11 @@ export default function Library({ startSelecting = false }: { startSelecting?: b
                           className={`relative block w-full cursor-pointer text-left focus-visible:z-10 focus-visible:outline-amber ${picked || (!selecting && active === id) ? 'ring-2 ring-amber' : ''}`}
                         >
                           {entry.mark === 'skip' ? (
-                            <div className="grid aspect-[6/5] place-items-center bg-page px-1 text-center text-sm text-secondary">Skipped</div>
+                            <div className="grid aspect-[6/5] place-items-center bg-[#1a1210] px-1 text-center text-[#bfb0aa] text-sm text-secondary">Skipped</div>
                           ) : <Thumbnail film={film} decorative />}
                           {entry.mark === 'want' && <span aria-hidden="true" className="absolute right-1 bottom-1 grid size-6 place-items-center bg-stock text-base leading-none text-amber">♥</span>}
                           {entry.stars === 5 && <span aria-hidden="true" className="absolute top-1 left-1 bg-stock px-1.5 py-0.5 text-xs font-semibold text-amber">5/5</span>}
-                          {picked && <span aria-hidden="true" className="absolute top-1 right-1 grid size-6 place-items-center bg-amber text-sm leading-none font-semibold text-stock">{selected.indexOf(id) + 1}</span>}
+                          {picked && <span aria-hidden="true" className="absolute top-1 right-1 grid size-6 place-items-center bg-[#f6b23a] text-sm leading-none font-semibold text-[#060404]">{selected.indexOf(id) + 1}</span>}
                         </button>
                       ) : <div className="aspect-[6/5] border border-[#241916] bg-[#0d0808]" />}
                       <Perforations />
@@ -145,7 +145,7 @@ export default function Library({ startSelecting = false }: { startSelecting?: b
           ))}
         </div>
       ) : (
-        <section className="mx-6 border-y border-[#543a2e] py-7" aria-labelledby="empty-library">
+        <section className="mx-6 border-y border-[#cbbdb5] py-7" aria-labelledby="empty-library">
           <h2 id="empty-library" className="font-title text-[30px] leading-tight">No films marked yet.</h2>
           <p className="mt-2 max-w-[36ch] text-sm leading-relaxed text-secondary">Films you mark Seen it, Want to, or Skip on the Swipe page will show up here.</p>
           <a href="#/" className={`${textAction} mt-3 text-amber`}>Start swiping</a>
@@ -153,7 +153,7 @@ export default function Library({ startSelecting = false }: { startSelecting?: b
       )}
 
       <div id="library-dock" className="sticky bottom-[var(--app-nav)] z-20 mt-auto bg-page" hidden={!selecting && !details && !message}>
-        <div className="border-t border-[#543a2e] px-6 pt-4 pb-4">
+        <div className="border-t border-[#cbbdb5] px-6 pt-4 pb-4">
           {selecting ? (
             <>
               <p aria-live="polite" className="text-sm text-secondary">{selected.length} selected</p>
@@ -180,7 +180,7 @@ export default function Library({ startSelecting = false }: { startSelecting?: b
         </div>
       </div>
 
-      <dialog ref={dialog} onClose={() => setMode(null)} aria-labelledby="library-dialog-title" className="fixed inset-0 m-auto max-h-[calc(100svh-32px)] w-[calc(100%-40px)] max-w-[400px] overflow-y-auto border border-[#79583d] bg-page p-5 text-paper backdrop:bg-black/75">
+      <dialog ref={dialog} onClose={() => setMode(null)} aria-labelledby="library-dialog-title" className="fixed inset-0 m-auto max-h-[calc(100svh-32px)] w-[calc(100%-40px)] max-w-[400px] overflow-y-auto border border-[#a8968c] bg-page p-5 text-paper backdrop:bg-black/75">
         {mode === 'playlist' && (
           <form onSubmit={(event) => {
             event.preventDefault()
@@ -190,7 +190,7 @@ export default function Library({ startSelecting = false }: { startSelecting?: b
           }}>
             <h2 id="library-dialog-title" className="font-title text-[32px] leading-tight">Make a playlist</h2>
             <label className="mt-4 block text-sm font-medium" htmlFor="playlist-name">Playlist name</label>
-            <input autoFocus autoComplete="off" id="playlist-name" value={name} required maxLength={48} onChange={(event) => setName(event.target.value)} className="mt-1 h-11 w-full border border-[#79583d] px-3 text-base text-paper" />
+            <input autoFocus autoComplete="off" id="playlist-name" value={name} required maxLength={48} onChange={(event) => setName(event.target.value)} className="mt-1 h-11 w-full border border-[#a8968c] px-3 text-base text-paper" />
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" className={secondaryAction} onClick={() => dialog.current?.close()}>Cancel</button>
               <button type="submit" className={primaryAction} disabled={!name.trim()}>Save playlist</button>
@@ -207,7 +207,7 @@ export default function Library({ startSelecting = false }: { startSelecting?: b
                 const keep = selected.includes(film)
                 const checked = replaced.includes(film)
                 return (
-                  <label key={film} className="flex min-h-11 items-center gap-3 border-b border-[#543a2e] text-sm">
+                  <label key={film} className="flex min-h-11 items-center gap-3 border-b border-[#cbbdb5] text-sm">
                     <input type="checkbox" className="size-4 shrink-0 accent-amber" checked={checked} disabled={keep || (!checked && replaced.length >= replacementsNeeded)} onChange={() => setReplaced((ids) => checked ? ids.filter((id) => id !== film) : [...ids, film])} />
                     <span>{films[film].title}{keep && <span className="text-secondary"> · Keep</span>}</span>
                   </label>

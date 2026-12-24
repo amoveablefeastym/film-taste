@@ -12,11 +12,11 @@
   --font-sans: 'Instrument Sans', sans-serif;
   --font-title: 'Bodoni Moda', Georgia, serif;
   --font-hand: 'Reenie Beanie', cursive;
-  --color-page: #120c0c;
+  --color-page: #f4f3f0;
   --color-stock: #060404;
-  --color-paper: #f3ece8;
-  --color-secondary: #bfb0aa;
-  --color-amber: #f6b23a;
+  --color-paper: #161314;
+  --color-secondary: #635a55;
+  --color-amber: #b01c0a;
   --color-profile-paper: #f4f3f0;
   --color-profile-ink: #161314;
   --color-profile-red: #b01c0a;
@@ -25,6 +25,14 @@
 @keyframes ink-settle {
   from { width: 148px; height: 116px; right: 50%; bottom: 50%; transform: translate(50%, 50%); font-size: 86px; background: transparent; }
   to { width: 36px; height: 36px; right: 8px; bottom: 8px; transform: translate(0, 0); font-size: 26px; }
+}
+
+/* Anything sitting on black film keeps the light-on-dark colours. */
+.bg-stock,
+[aria-label="Film strip"] {
+  --color-paper: #f3ece8;
+  --color-secondary: #bfb0aa;
+  --color-amber: #f6b23a;
 }
 
 @layer base {

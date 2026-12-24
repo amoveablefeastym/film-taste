@@ -29,9 +29,9 @@ function interpret({ x, y }: Drag): { mark: Mark | null; distance: number } {
   return y > 0 ? { mark: 'skip', distance: y } : { mark: null, distance: 0 }
 }
 
-function Ink({ mark }: { mark: Mark }) {
+function Ink({ mark, dark = false }: { mark: Mark; dark?: boolean }) {
   const [failedSrc, setFailedSrc] = useState<string>()
-  const image = markImages[mark]
+  const image = dark ? markImages[mark]?.replace(/marks\/(\w+)/, 'marks/ink-$1') : markImages[mark]
   return image && image !== failedSrc ? (
     <img src={image} alt="" draggable={false} onError={() => setFailedSrc(image)} className="size-full object-contain" />
   ) : (
@@ -91,9 +91,9 @@ const destinations = [
 type Destination = typeof destinations[number]['id']
 
 function AppNavigation({ active }: { active: Destination }) {
-  const light = active === 'profile'
+  const light = true
   return (
-    <nav aria-label="Main navigation" className={`fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] ${light ? 'border-[#cbbdb5] bg-profile-paper text-profile-ink' : 'border-[#543a2e] bg-page text-secondary'}`}>
+    <nav aria-label="Main navigation" className={`fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] ${light ? 'border-[#cbbdb5] bg-profile-paper text-profile-ink' : 'border-[#cbbdb5] bg-page text-secondary'}`}>
       <ul className="mx-auto grid h-[59px] max-w-[560px] grid-cols-3 px-2">
         {destinations.map(({ id, href, label }) => (
           <li key={id} className="min-w-0">
@@ -291,7 +291,7 @@ function SwipeScreen() {
                   {film ? <Still film={film} blank={entry?.mark === 'skip'} /> : slot === 0 ? (
                     <div aria-hidden="true" className="contents"><Still film={films[7]} /></div>
                   ) : (
-                    <div className="absolute inset-0 grid place-items-center bg-page">
+                    <div className="absolute inset-0 grid place-items-center bg-stock">
                       <span className="font-title text-[38px] italic text-paper">Fin.</span>
                     </div>
                   )}
@@ -383,7 +383,7 @@ function SwipeScreen() {
                 className="group flex min-h-[76px] min-w-11 cursor-pointer flex-col items-center justify-center gap-0.5 text-sm font-medium text-paper hover:text-amber"
               >
                 <span aria-hidden="true" className={`flex h-12 w-[70px] items-center justify-center text-[41px] text-amber motion-safe:transition-[transform,opacity] motion-safe:duration-150 ${id === 'want' ? '-rotate-[9deg]' : id === 'seen' ? '-rotate-[6deg]' : '-rotate-[3deg]'}`} style={{ scale: selected ? 1 + highlightProgress * 0.23 : 1, opacity: highlight && !selected ? 1 - highlightProgress * 0.53 : 1 }}>
-                  <Ink mark={id} />
+                  <Ink mark={id} dark />
                 </span>
                 <span style={{ color: highlight && !selected ? 'var(--color-secondary)' : undefined }}>{label}</span>
               </button>
