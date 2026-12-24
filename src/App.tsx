@@ -329,14 +329,14 @@ function SwipeScreen() {
         </div>
 
         {!rating && !pending && previous?.mark === 'seen' && (
-          <div key={previousIndex} role="group" aria-label={`Rate ${films[previousIndex].title}`} className="absolute inset-x-[34px] bottom-3 z-30 bg-[#f4f3f0] px-2 pt-2.5 pb-1 text-[#161314] shadow-[0_8px_24px_#000a] [animation:rise_260ms_cubic-bezier(.2,.8,.3,1)_both]">
-            <p className="text-[15px] leading-5 font-semibold">
-              {previous.stars ? 'You rated' : 'How was'} <em className="font-title">{films[previousIndex].title}</em>{previous.stars ? '' : '?'}
+          <div key={previousIndex} role="group" aria-label={`Rate ${films[previousIndex].title}`} className="pointer-events-none absolute inset-x-[20px] bottom-0 z-30 flex flex-col items-center bg-linear-to-t from-[#060404f2] via-[#060404b8] via-55% to-transparent px-2 pt-14 pb-2 text-[#f3ece8] [animation:rise_600ms_ease-out_both]">
+            <p className="font-hand text-[29px] leading-none [text-shadow:0_1px_6px_#060404]">
+              {previous.stars ? 'you gave' : 'how was'} {films[previousIndex].title}{previous.stars ? '' : '?'}
             </p>
-            <div className="flex justify-center">
+            <div className="pointer-events-auto mt-1 flex justify-center">
               {[1, 2, 3, 4, 5].map((star) => (
-                <button ref={star === 1 ? ratingButton : undefined} key={star} type="button" aria-label={`Rate ${star} out of 5`} onClick={() => openRating(star)} className="grid size-11 cursor-pointer place-items-center text-[30px] leading-none text-[#b01c0a]">
-                  {star <= (previous.stars ?? 0) ? '★' : '☆'}
+                <button ref={star === 1 ? ratingButton : undefined} key={star} type="button" aria-label={`Rate ${star} out of 5`} onClick={() => openRating(star)} className="group grid size-11 cursor-pointer place-items-center">
+                  <img src={`${import.meta.env.BASE_URL}marks/star.png`} alt="" draggable={false} className={`size-8 object-contain transition-[filter,scale] group-hover:scale-115 group-hover:filter-none ${star <= (previous.stars ?? 0) ? '' : 'grayscale brightness-175'}`} />
                 </button>
               ))}
             </div>
