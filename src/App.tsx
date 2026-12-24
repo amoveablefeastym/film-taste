@@ -258,7 +258,7 @@ function SwipeScreen() {
   return (
     <main onKeyDown={onKeyDown} className="mx-auto flex min-h-[var(--screen-height)] w-full max-w-[390px] flex-col items-center text-center">
       <p id="gesture-help" className="sr-only">Swipe left to mark Want to, right for Seen it, or down to skip. You can also use the arrow keys or the buttons below.</p>
-      <section aria-label="Film strip" aria-describedby="gesture-help" className="relative isolate h-[var(--strip)] w-[calc(100%-16px)] overflow-hidden bg-stock shadow-[inset_1px_0_#2b1c17,inset_-1px_0_#2b1c17] [--pitch:calc(var(--still)+14px)] [--strip:clamp(390px,calc(var(--screen-height)_-_212px),580px)] [--still:clamp(240px,calc(var(--strip)_-_200px),380px)] [--track-top:calc(50%_-_var(--still)/2_-_var(--pitch))]">
+      <section aria-label="Film strip" aria-describedby="gesture-help" className="relative isolate h-[var(--strip)] w-[calc(100%-16px)] overflow-hidden bg-stock shadow-[inset_1px_0_#2b1c17,inset_-1px_0_#2b1c17] [--pitch:calc(var(--still)+14px)] [--strip:clamp(390px,calc(var(--screen-height)_-_228px),580px)] [--still:clamp(240px,calc(var(--strip)_-_200px),380px)] [--track-top:calc(50%_-_var(--still)/2_-_var(--pitch))]">
         <FilmGrain />
         <div
           className="absolute inset-x-0 top-[var(--track-top)] transition-transform duration-300 ease-[cubic-bezier(.22,.72,.24,1)]"
@@ -327,28 +327,14 @@ function SwipeScreen() {
             )
           })}
         </div>
-
-        {!rating && !pending && previous?.mark === 'seen' && (
-          <div key={previousIndex} role="group" aria-label={`Rate ${films[previousIndex].title}`} className="pointer-events-none absolute inset-x-[20px] bottom-0 z-30 flex flex-col items-center bg-linear-to-t from-[#060404f2] via-[#060404b8] via-55% to-transparent px-2 pt-14 pb-2 text-[#f3ece8] [animation:rise_600ms_ease-out_both]">
-            <p className="font-hand text-[29px] leading-none [text-shadow:0_1px_6px_#060404]">
-              {previous.stars ? 'you gave' : 'how was'} {films[previousIndex].title}{previous.stars ? '' : '?'}
-            </p>
-            <div className="pointer-events-auto mt-1 flex justify-center">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button ref={star === 1 ? ratingButton : undefined} key={star} type="button" aria-label={`Rate ${star} out of 5`} onClick={() => openRating(star)} className="group grid size-11 cursor-pointer place-items-center">
-                  <img src={`${import.meta.env.BASE_URL}marks/star.png`} alt="" draggable={false} className={`size-8 object-contain transition-[filter,scale] group-hover:scale-115 group-hover:filter-none ${star <= (previous.stars ?? 0) ? '' : 'grayscale brightness-175'}`} />
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </section>
 
-      <div aria-live="polite" aria-atomic="true" className="mt-3 w-full px-5">
+      <div aria-live="polite" aria-atomic="true" className="relative mt-3 w-full px-5">
         <h1 className="font-title text-[28px] leading-[1.12] font-medium tracking-[-0.035em]">{current?.title ?? 'End of the reel'}</h1>
         <p className="mt-1 text-[15px] leading-5 text-secondary">
           {current ? <>{current.year}<span className="mx-2.5" aria-hidden="true">·</span>{current.director}</> : 'All eight films marked.'}
         </p>
+        {!rating && <button ref={undoButton} type="button" onClick={undo} disabled={!history.length} className="absolute right-3 bottom-[-12px] min-h-11 min-w-11 text-sm text-secondary underline underline-offset-[5px] enabled:cursor-pointer enabled:hover:text-paper disabled:invisible">Undo</button>}
       </div>
 
       {rating ? (
@@ -391,8 +377,21 @@ function SwipeScreen() {
         </div>
       ) : null}
 
-      <footer className="mt-auto flex items-center pb-1">
-        {!rating && <button ref={undoButton} type="button" onClick={undo} disabled={!history.length} className="min-h-11 min-w-11 px-3 text-sm text-secondary underline decoration-current/65 underline-offset-[5px] enabled:cursor-pointer enabled:hover:text-paper">Undo last</button>}
+      <footer className="mt-auto flex h-[68px] w-full flex-col items-center justify-end">
+        {!rating && !pending && previous?.mark === 'seen' && (
+          <div key={previousIndex} role="group" aria-label={`Rate ${films[previousIndex].title}`} className="flex flex-col items-center [animation:rise_500ms_ease-out_both]">
+            <p className="font-hand text-[27px] leading-none text-amber">
+              {previous.stars ? 'you gave' : 'how was'} {films[previousIndex].title}{previous.stars ? '' : '?'}
+            </p>
+            <div className="flex">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button ref={star === 1 ? ratingButton : undefined} key={star} type="button" aria-label={`Rate ${star} out of 5`} onClick={() => openRating(star)} className="group grid size-11 cursor-pointer place-items-center">
+                  <img src={`${import.meta.env.BASE_URL}marks/star.png`} alt="" draggable={false} className={`size-8 object-contain transition-[filter,opacity,scale] group-hover:scale-115 group-hover:opacity-100 group-hover:filter-none ${star <= (previous.stars ?? 0) ? '' : 'opacity-40 grayscale brightness-0'}`} />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </footer>
     </main>
   )
