@@ -96,7 +96,7 @@ type Destination = typeof destinations[number]['id']
 function AppNavigation({ active }: { active: Destination }) {
   const light = true
   return (
-    <nav aria-label="Main navigation" className={`fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] ${light ? 'border-[#cbbdb5] bg-profile-paper text-profile-ink' : 'border-[#cbbdb5] bg-page text-secondary'}`}>
+    <nav aria-label="Main navigation" className={`fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] ${light ? `border-[#cbbdb5] ${active === 'swipe' ? 'bg-wash' : 'bg-profile-paper'} text-profile-ink` : 'border-[#cbbdb5] bg-page text-secondary'}`}>
       <ul className="mx-auto grid h-[59px] max-w-[560px] grid-cols-3 px-2">
         {destinations.map(({ id, href, label }) => (
           <li key={id} className="min-w-0">
@@ -127,7 +127,7 @@ export default function App() {
   }, [route])
 
   return (
-    <div className={`min-h-svh pb-[var(--app-nav)] [--app-nav:calc(60px+env(safe-area-inset-bottom))] [--screen-height:calc(100svh-var(--app-nav))] ${active === 'profile' ? 'bg-profile-paper' : 'bg-page'}`}>
+    <div className={`min-h-svh pb-[var(--app-nav)] [--app-nav:calc(60px+env(safe-area-inset-bottom))] [--screen-height:calc(100svh-var(--app-nav))] ${active === 'profile' ? 'bg-profile-paper' : active === 'swipe' ? 'bg-wash' : 'bg-page'}`}>
       {active === 'profile' ? <Profile /> : active === 'films' ? <Library key={choosingFilms ? 'select' : 'browse'} startSelecting={choosingFilms} /> : <SwipeScreen />}
       <AppNavigation active={active} />
     </div>
@@ -161,6 +161,14 @@ function SwipeScreen() {
   }, [history])
 
   useEffect(() => () => timers.current.forEach(window.clearTimeout), [])
+
+  // Tint the page with the colour of the film in front; other screens stay plain.
+  useEffect(() => {
+    const root = document.documentElement
+    if (current) root.style.setProperty('--wash', current.wash)
+    else root.style.removeProperty('--wash')
+    return () => { root.style.removeProperty('--wash') }
+  }, [current])
 
   useEffect(() => {
     if (rating) starGroup.current?.focus({ preventScroll: true })

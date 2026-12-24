@@ -85,3 +85,18 @@
 @keyframes fade-in {
   from { opacity: 0; }
 }
+
+/* The colour wash behind the swipe screen. */
+@property --wash {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f4f3f0;
+}
+
+:root {
+  transition: --wash 700ms ease;
+}
+
+.bg-wash {
+  background: linear-gradient(to bottom, var(--wash) 55%, color-mix(in srgb, var(--wash) 45%, var(--color-page))) fixed;
+}
