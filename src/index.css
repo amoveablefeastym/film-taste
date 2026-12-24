@@ -1,5 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500..900&family=Instrument+Sans:wght@400;500;600&family=Reenie+Beanie&display=swap');
 @import 'tailwindcss';
+
+@font-face { font-family: 'Bodoni Moda'; font-weight: 500; font-display: swap; src: url('/fonts/bodoni-moda-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Bodoni Moda'; font-weight: 700; font-display: swap; src: url('/fonts/bodoni-moda-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Bodoni Moda'; font-weight: 900; font-display: swap; src: url('/fonts/bodoni-moda-latin-900-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 400; font-display: swap; src: url('/fonts/instrument-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 500; font-display: swap; src: url('/fonts/instrument-sans-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 600; font-display: swap; src: url('/fonts/instrument-sans-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Reenie Beanie'; font-weight: 400; font-display: swap; src: url('/fonts/reenie-beanie-latin-400-normal.woff2') format('woff2'); }
 
 @theme {
   --font-sans: 'Instrument Sans', sans-serif;
