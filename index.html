@@ -1,17 +1,30 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- figma:head-start -->
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Film Swipe</title>
     <meta name="claude:search" content="A phone-sized film app prototype. Swipe through sample films to mark them seen, want to watch or skip, then see them on film strips and on a sample profile page." />
-    <!-- figma:head-end -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #dcd8d3; }
+      iframe { position: absolute; border: 0; left: 50%; top: 50%; width: 390px; height: 844px; transform-origin: center; background: #f4f3f0; border-radius: 36px; box-shadow: 0 0 0 9px #161314, 0 24px 60px #0005; }
+    </style>
   </head>
   <body>
-    <!-- figma:body-start -->
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-    <!-- figma:body-end -->
+    <iframe id="phone" src="app.html" title="Film Swipe app"></iframe>
+    <script>
+      // A real phone gets the app full screen. Anything bigger gets a 390 x 844 phone scaled to fit.
+      const phone = document.getElementById('phone')
+      function fit() {
+        if (innerWidth <= 500) {
+          phone.style.cssText = 'left:0;top:0;width:100%;height:100%;border-radius:0;box-shadow:none;transform:none'
+          return
+        }
+        const scale = Math.min(1, (innerWidth - 48) / 390, (innerHeight - 48) / 844)
+        phone.style.cssText = `transform:translate(-50%,-50%) scale(${scale})`
+      }
+      addEventListener('resize', fit)
+      fit()
+    </script>
   </body>
 </html>
