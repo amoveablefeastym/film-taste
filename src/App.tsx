@@ -43,18 +43,20 @@ function Still({ film, blank = false }: { film: Film; blank?: boolean }) {
   const [failed, setFailed] = useState(false)
   if (blank) return <div className="absolute inset-0 bg-stock" />
   return (
-    <div className="absolute inset-0 overflow-hidden bg-page shadow-[0_0_0_1px_#2a1c16]">
+    <div className="absolute inset-0 overflow-hidden bg-page shadow-[0_0_0_1px_#2a1c16] [container-type:size]">
       {failed ? (
         <span className="grid h-full place-items-center px-4 text-center text-sm text-secondary">Still unavailable</span>
       ) : (
-        <img
-          src={filmStillSheet}
-          alt={film.description}
-          draggable={false}
-          onError={() => setFailed(true)}
-          className="pointer-events-none absolute h-[400%] w-[200%] max-w-none select-none"
-          style={{ left: `${(film.still % 2) * -100}%`, top: `${Math.floor(film.still / 2) * -100}%` }}
-        />
+        <div className="absolute top-1/2 left-1/2 h-[max(100cqh,88.9cqw)] w-[max(100cqw,112.5cqh)] -translate-1/2 overflow-hidden">
+          <img
+            src={filmStillSheet}
+            alt={film.description}
+            draggable={false}
+            onError={() => setFailed(true)}
+            className="pointer-events-none absolute h-[400%] w-[200%] max-w-none select-none"
+            style={{ left: `${(film.still % 2) * -100}%`, top: `${Math.floor(film.still / 2) * -100}%` }}
+          />
+        </div>
       )}
     </div>
   )
@@ -256,7 +258,7 @@ function SwipeScreen() {
   return (
     <main onKeyDown={onKeyDown} className="mx-auto flex min-h-[var(--screen-height)] w-full max-w-[390px] flex-col items-center text-center">
       <p id="gesture-help" className="sr-only">Swipe left to mark Want to, right for Seen it, or down to skip. You can also use the arrow keys or the buttons below.</p>
-      <section aria-label="Film strip" aria-describedby="gesture-help" className="relative isolate h-[clamp(390px,calc(var(--screen-height)-252px),528px)] w-[calc(100%-48px)] overflow-hidden bg-stock shadow-[inset_1px_0_#2b1c17,inset_-1px_0_#2b1c17] [--pitch:calc(var(--still)+14px)] [--still:min(240px,calc((100vw_-_104px)*0.83916))] [--track-top:calc(50%_-_var(--still)/2_-_var(--pitch))]">
+      <section aria-label="Film strip" aria-describedby="gesture-help" className="relative isolate h-[var(--strip)] w-[calc(100%-16px)] overflow-hidden bg-stock shadow-[inset_1px_0_#2b1c17,inset_-1px_0_#2b1c17] [--pitch:calc(var(--still)+14px)] [--strip:clamp(390px,calc(var(--screen-height)_-_212px),580px)] [--still:clamp(240px,calc(var(--strip)_-_200px),380px)] [--track-top:calc(50%_-_var(--still)/2_-_var(--pitch))]">
         <FilmGrain />
         <div
           className="absolute inset-x-0 top-[var(--track-top)] transition-transform duration-300 ease-[cubic-bezier(.22,.72,.24,1)]"
@@ -269,10 +271,10 @@ function SwipeScreen() {
             const peek = Math.abs(filmIndex - index) <= 1
             const storedNote = rating && active ? draft.note : entry?.note
             return (
-              <div key={film?.title ?? (slot === 0 ? 'leader' : 'end')} className="relative grid h-[var(--pitch)] grid-cols-[28px_minmax(0,1fr)_28px] items-start">
+              <div key={film?.title ?? (slot === 0 ? 'leader' : 'end')} className="relative grid h-[var(--pitch)] grid-cols-[20px_minmax(0,1fr)_20px] items-start">
                 <Sprockets />
                 {film && (
-                  <div aria-hidden="true" className="pointer-events-none absolute inset-x-[29px] bottom-0 flex h-[14px] items-center justify-between font-mono text-xs leading-none tracking-[.08em] text-[#a97950]">
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-x-[21px] bottom-0 flex h-[14px] items-center justify-between font-mono text-xs leading-none tracking-[.08em] text-[#a97950]">
                     <span>{String(slot).padStart(2, '0')}A</span>
                     <span>35 MM</span>
                   </div>
@@ -342,9 +344,9 @@ function SwipeScreen() {
         )}
       </section>
 
-      <div aria-live="polite" aria-atomic="true" className="mt-[27px] w-full px-5">
-        <h1 className="font-title text-[32px] leading-[1.12] font-medium tracking-[-0.035em]">{current?.title ?? 'End of the reel'}</h1>
-        <p className="mt-[9px] text-[15px] leading-5 text-secondary">
+      <div aria-live="polite" aria-atomic="true" className="mt-3 w-full px-5">
+        <h1 className="font-title text-[28px] leading-[1.12] font-medium tracking-[-0.035em]">{current?.title ?? 'End of the reel'}</h1>
+        <p className="mt-1 text-[15px] leading-5 text-secondary">
           {current ? <>{current.year}<span className="mx-2.5" aria-hidden="true">·</span>{current.director}</> : 'All eight films marked.'}
         </p>
       </div>
@@ -368,7 +370,7 @@ function SwipeScreen() {
           </div>
         </form>
       ) : current ? (
-        <div aria-label="Mark film" role="group" className="mt-[28px] grid w-[calc(100%-48px)] grid-cols-3 gap-2">
+        <div aria-label="Mark film" role="group" className="mt-2.5 grid w-[calc(100%-48px)] grid-cols-3 gap-2">
           {actions.map(({ id, label }) => {
             const selected = highlight === id
             return (
@@ -377,7 +379,7 @@ function SwipeScreen() {
                 ref={id === 'seen' ? seenButton : undefined}
                 type="button"
                 onClick={() => { if (!gesture.current) commit(id) }}
-                className="group flex min-h-[76px] min-w-11 cursor-pointer flex-col items-center justify-center gap-0.5 text-sm font-medium text-paper hover:text-amber"
+                className="group flex min-h-[72px] min-w-11 cursor-pointer flex-col items-center justify-center gap-0.5 text-sm font-medium text-paper hover:text-amber"
               >
                 <span aria-hidden="true" className={`flex h-12 w-[70px] items-center justify-center text-[41px] text-amber motion-safe:transition-[transform,opacity] motion-safe:duration-150 ${id === 'want' ? '-rotate-[9deg]' : id === 'seen' ? '-rotate-[6deg]' : '-rotate-[3deg]'}`} style={{ scale: selected ? 1 + highlightProgress * 0.23 : 1, opacity: highlight && !selected ? 1 - highlightProgress * 0.53 : 1 }}>
                   <Ink mark={id} dark />
@@ -389,7 +391,7 @@ function SwipeScreen() {
         </div>
       ) : null}
 
-      <footer className="mt-auto flex items-center pt-3 pb-2">
+      <footer className="mt-auto flex items-center pb-1">
         {!rating && <button ref={undoButton} type="button" onClick={undo} disabled={!history.length} className="min-h-11 min-w-11 px-3 text-sm text-secondary underline decoration-current/65 underline-offset-[5px] enabled:cursor-pointer enabled:hover:text-paper">Undo last</button>}
       </footer>
     </main>
