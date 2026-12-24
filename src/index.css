@@ -98,5 +98,9 @@
 }
 
 .bg-wash {
-  background: linear-gradient(to bottom, var(--wash) 55%, color-mix(in srgb, var(--wash) 45%, var(--color-page))) fixed;
+  background: linear-gradient(to bottom, var(--wash) 60%, color-mix(in srgb, var(--wash) 85%, var(--color-page))) fixed;
+  /* Darker ink so small text stays readable on the colour. */
+  --color-secondary: #2b2522;
+  --color-amber: #6d0f04;
+  --color-profile-red: #6d0f04;
 }
