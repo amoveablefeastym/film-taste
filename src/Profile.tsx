@@ -76,7 +76,7 @@ export default function Profile() {
 
         <header className="px-6 pt-8">
           <div className="mb-7 grid grid-cols-[minmax(0,1fr)_70px] items-end gap-2">
-            <h1 className="font-title text-[clamp(76px,32.82vw,128px)] leading-[.74] font-black tracking-[-.082em] text-profile-red [font-optical-sizing:auto] max-[359px]:text-[28vw]">
+            <h1 className="font-title text-[clamp(76px,28vw,128px)] leading-[.74] font-black tracking-[-.082em] text-profile-red [font-optical-sizing:auto] max-[359px]:text-[26vw]">
               {sample.name.map((word) => <span className="block" key={word}>{word}{' '}</span>)}
             </h1>
             <dl className="grid gap-2.5 border-l border-[#cbbdb5] pl-2.5 pb-0.5">

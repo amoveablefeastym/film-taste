@@ -16,8 +16,8 @@
 }
 
 @keyframes ink-settle {
-  from { right: 50%; bottom: 50%; transform: translate(50%, 50%); font-size: 86px; background: transparent; }
-  to { right: 8px; bottom: 8px; transform: translate(0, 0); font-size: 26px; }
+  from { width: 148px; height: 116px; right: 50%; bottom: 50%; transform: translate(50%, 50%); font-size: 86px; background: transparent; }
+  to { width: 36px; height: 36px; right: 8px; bottom: 8px; transform: translate(0, 0); font-size: 26px; }
 }
 
 @layer base {

@@ -17,7 +17,11 @@ type Drag = { x: number; y: number }
 const origin: Drag = { x: 0, y: 0 }
 const threshold = 80
 const filmStillSheet = `${import.meta.env.BASE_URL}film-stills.webp`
-const markImages: Partial<Record<Mark, string>> = {}
+const markImages: Partial<Record<Mark, string>> = {
+  want: `${import.meta.env.BASE_URL}marks/heart.png`,
+  skip: `${import.meta.env.BASE_URL}marks/cross.png`,
+  seen: `${import.meta.env.BASE_URL}marks/tick.png`,
+}
 const slots = [null, ...films, null]
 
 function interpret({ x, y }: Drag): { mark: Mark | null; distance: number } {
@@ -293,7 +297,7 @@ function SwipeScreen() {
                   )}
                   {!active && <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-stock/60 backdrop-saturate-[.7]" />}
                   {entry && !rating && !canRate && !(active && pending) && (
-                    <span aria-label={actions.find(({ id }) => id === entry.mark)?.label} role="img" className="absolute right-2 bottom-2 flex h-9 min-w-9 items-center justify-center bg-stock px-1.5 text-[26px] text-amber">
+                    <span aria-label={actions.find(({ id }) => id === entry.mark)?.label} role="img" className="absolute right-2 bottom-2 flex size-9 items-center justify-center bg-stock p-1 text-[26px] text-amber">
                       <Ink mark={entry.mark} />
                     </span>
                   )}
@@ -316,7 +320,7 @@ function SwipeScreen() {
                               <span className="underline decoration-amber underline-offset-4 group-hover:text-amber">{entry.stars || entry.note ? 'Edit rating' : 'Rate previous film'}</span>
                             </span>
                           </span>
-                          <span aria-hidden="true" className="shrink-0 text-[26px] text-amber"><Ink mark="seen" /></span>
+                          <span aria-hidden="true" className="size-9 shrink-0 text-[26px] text-amber"><Ink mark="seen" /></span>
                         </button>
                       )}
                     </div>
@@ -324,7 +328,7 @@ function SwipeScreen() {
                   {active && highlight && (
                     <div
                       aria-hidden="true"
-                      className={`pointer-events-none absolute flex items-center justify-center text-amber ${pending ? 'right-2 bottom-2 h-9 min-w-9 bg-stock px-1.5 text-[26px] transition-[top,left,transform,font-size] duration-[210ms]' : 'top-1/2 left-1/2 h-[116px] w-[148px] -translate-1/2 text-[86px]'} `}
+                      className={`pointer-events-none absolute flex items-center justify-center text-amber ${pending ? 'right-2 bottom-2 size-9 bg-stock p-1 text-[26px] transition-[top,left,transform,font-size,width,height] duration-[210ms]' : 'top-1/2 left-1/2 h-[116px] w-[148px] -translate-1/2 text-[86px]'} `}
                       style={pending ? { animation: 'ink-settle 210ms cubic-bezier(.2,.8,.3,1) both' } : {
                         clipPath: highlight === 'skip' ? `inset(0 0 ${(1 - progress) * 100}% 0)` : highlight === 'want' ? `inset(0 0 0 ${(1 - progress) * 100}%)` : `inset(0 ${(1 - progress) * 100}% 0 0)`,
                         textShadow: '0 2px 5px #060404',
