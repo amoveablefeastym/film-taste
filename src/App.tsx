@@ -143,19 +143,16 @@ function SwipeScreen() {
   const gesture = useRef<{ x: number; y: number; time: number; pointer: number } | null>(null)
   const timers = useRef<number[]>([])
   const locked = useRef(false)
-  const firstStar = useRef<HTMLButtonElement>(null)
-  const ratingButton = useRef<HTMLButtonElement>(null)
+  const starGroup = useRef<HTMLDivElement>(null)
   const seenButton = useRef<HTMLButtonElement>(null)
   const undoButton = useRef<HTMLButtonElement>(null)
   const focusAfterRating = useRef(false)
   const index = ratingIndex ?? history.length
   const current = films[index]
   const rating = ratingIndex !== null
-  const previousIndex = history.length - 1
-  const previous = history[previousIndex]
   const { mark: liveMark, distance } = interpret(drag)
   const progress = Math.min(distance / threshold, 1)
-  const highlight = pending ?? liveMark
+  const highlight = pending ?? (rating ? null : liveMark)
   const highlightProgress = pending ? 1 : progress
 
   useEffect(() => {
@@ -165,10 +162,10 @@ function SwipeScreen() {
   useEffect(() => () => timers.current.forEach(window.clearTimeout), [])
 
   useEffect(() => {
-    if (rating) firstStar.current?.focus({ preventScroll: true })
+    if (rating) starGroup.current?.focus({ preventScroll: true })
     else if (focusAfterRating.current) {
       focusAfterRating.current = false
-      ;(ratingButton.current ?? seenButton.current ?? undoButton.current)?.focus({ preventScroll: true })
+      ;(seenButton.current ?? undoButton.current)?.focus({ preventScroll: true })
     }
   }, [rating])
 
@@ -182,6 +179,10 @@ function SwipeScreen() {
     const advance = () => {
       setHistory(nextHistory)
       setPending(null)
+      if (mark === 'seen') {
+        setDraft({ stars: 0, note: '' })
+        setRatingIndex(history.length)
+      }
     }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       advance()
@@ -196,7 +197,7 @@ function SwipeScreen() {
   }
 
   function start(event: PointerEvent<HTMLDivElement>) {
-    if (!event.isPrimary || event.button !== 0 || locked.current || rating || !current) return
+    if (!event.isPrimary || event.button !== 0 || locked.current || !current) return
     event.currentTarget.setPointerCapture(event.pointerId)
     gesture.current = { x: event.clientX, y: event.clientY, time: performance.now(), pointer: event.pointerId }
     setDragging(true)
@@ -217,18 +218,17 @@ function SwipeScreen() {
     if (cancelled) return
     const { mark, distance } = interpret({ x: event.clientX - start.x, y: event.clientY - start.y })
     const speed = distance / Math.max(performance.now() - start.time, 1)
-    if (mark && (distance >= threshold || (distance >= 24 && speed >= 0.55))) commit(mark)
+    if (mark && (distance >= threshold || (distance >= 24 && speed >= 0.55))) {
+      // While rating, any swipe means "save and move on".
+      if (rating) finishRating(true)
+      else commit(mark)
+    }
   }
 
   function undo() {
-    if (locked.current || rating || gesture.current || !history.length) return
+    if (locked.current || gesture.current || !history.length) return
+    setRatingIndex(null)
     setHistory((items) => items.slice(0, -1))
-  }
-
-  function openRating(stars?: number) {
-    if (locked.current || gesture.current || previous?.mark !== 'seen') return
-    setDraft({ stars: stars ?? previous.stars ?? 0, note: previous.note ?? '' })
-    setRatingIndex(previousIndex)
   }
 
   function finishRating(save: boolean) {
@@ -247,6 +247,11 @@ function SwipeScreen() {
       finishRating(false)
       return
     }
+    if (rating && (event.target as HTMLElement).tagName !== 'INPUT' && ['ArrowLeft', 'ArrowRight', 'ArrowDown'].includes(event.key)) {
+      event.preventDefault()
+      finishRating(true)
+      return
+    }
     if (rating || event.repeat || event.altKey || event.ctrlKey || event.metaKey || gesture.current) return
     const mark = event.key === 'ArrowLeft' ? 'want' : event.key === 'ArrowRight' ? 'seen' : event.key === 'ArrowDown' ? 'skip' : null
     if (mark) {
@@ -258,7 +263,7 @@ function SwipeScreen() {
   return (
     <main onKeyDown={onKeyDown} className="mx-auto flex min-h-[var(--screen-height)] w-full max-w-[390px] flex-col items-center text-center">
       <p id="gesture-help" className="sr-only">Swipe left to mark Want to, right for Seen it, or down to skip. You can also use the arrow keys or the buttons below.</p>
-      <section aria-label="Film strip" aria-describedby="gesture-help" className="relative isolate h-[var(--strip)] w-[calc(100%-16px)] overflow-hidden bg-stock shadow-[inset_1px_0_#2b1c17,inset_-1px_0_#2b1c17] [--pitch:calc(var(--still)+14px)] [--strip:clamp(390px,calc(var(--screen-height)_-_228px),580px)] [--still:clamp(240px,calc(var(--strip)_-_200px),380px)] [--track-top:calc(50%_-_var(--still)/2_-_var(--pitch))]">
+      <section aria-label="Film strip" aria-describedby="gesture-help" className="relative isolate h-[var(--strip)] w-[calc(100%-16px)] overflow-hidden bg-stock shadow-[inset_1px_0_#2b1c17,inset_-1px_0_#2b1c17] [--pitch:calc(var(--still)+14px)] [--strip:clamp(390px,calc(var(--screen-height)_-_212px),580px)] [--still:clamp(240px,calc(var(--strip)_-_200px),380px)] [--track-top:calc(50%_-_var(--still)/2_-_var(--pitch))]">
         <FilmGrain />
         <div
           className="absolute inset-x-0 top-[var(--track-top)] transition-transform duration-300 ease-[cubic-bezier(.22,.72,.24,1)]"
@@ -286,7 +291,7 @@ function SwipeScreen() {
                   onPointerUp={active && film ? end : undefined}
                   onPointerCancel={active && film ? (event) => end(event, true) : undefined}
                   onLostPointerCapture={active && film ? (event) => end(event, true) : undefined}
-                  className={`relative h-[var(--still)] select-none ${active ? 'z-10' : ''} ${active && film && !rating ? 'touch-none cursor-grab active:cursor-grabbing' : ''} ${dragging && active ? '' : 'transition-transform duration-[210ms] ease-[cubic-bezier(.2,1.28,.45,1)]'}`}
+                  className={`relative h-[var(--still)] select-none ${active ? 'z-10' : ''} ${active && film ? 'touch-none cursor-grab active:cursor-grabbing' : ''} ${dragging && active ? '' : 'transition-transform duration-[210ms] ease-[cubic-bezier(.2,1.28,.45,1)]'}`}
                   style={active ? { transform: `translate(${drag.x * 0.78}px, ${drag.y * 0.72}px) rotate(${Math.max(-12, Math.min(12, drag.x / 13))}deg)` } : undefined}
                 >
                   {film ? <Still film={film} blank={entry?.mark === 'skip'} /> : slot === 0 ? (
@@ -297,7 +302,7 @@ function SwipeScreen() {
                     </div>
                   )}
                   {!active && <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-stock/60 backdrop-saturate-[.7]" />}
-                  {entry && !rating && !(active && pending) && (
+                  {entry && !(active && pending) && (
                     <span aria-label={actions.find(({ id }) => id === entry.mark)?.label} role="img" className="absolute right-2 bottom-2 flex size-9 items-center justify-center bg-stock p-1 text-[26px] text-amber">
                       <Ink mark={entry.mark} />
                     </span>
@@ -334,25 +339,26 @@ function SwipeScreen() {
         <p className="mt-1 text-[15px] leading-5 text-secondary">
           {current ? <>{current.year}<span className="mx-2.5" aria-hidden="true">·</span>{current.director}</> : 'All eight films marked.'}
         </p>
-        {!rating && <button ref={undoButton} type="button" onClick={undo} disabled={!history.length} className="absolute right-3 bottom-[-12px] min-h-11 min-w-11 text-sm text-secondary underline underline-offset-[5px] enabled:cursor-pointer enabled:hover:text-paper disabled:invisible">Undo</button>}
+        {<button ref={undoButton} type="button" onClick={undo} disabled={!history.length} className="absolute right-3 bottom-[-12px] min-h-11 min-w-11 text-sm text-secondary underline underline-offset-[5px] enabled:cursor-pointer enabled:hover:text-paper disabled:invisible">Undo</button>}
       </div>
 
       {rating ? (
-        <form className="mt-3 flex w-full max-w-[342px] flex-col items-center px-4" onSubmit={(event) => { event.preventDefault(); finishRating(true) }}>
-          <div role="group" aria-label="Rating out of five" className="flex">
+        <form className="mt-2 flex w-full max-w-[342px] flex-col items-center px-4 [animation:rise_350ms_ease-out_both]" onSubmit={(event) => { event.preventDefault(); finishRating(true) }}>
+          <p className="font-hand text-[30px] leading-none text-amber">how was it?</p>
+          <div ref={starGroup} tabIndex={-1} role="group" aria-label="Rating out of five" className="flex !outline-none">
             {[1, 2, 3, 4, 5].map((star) => (
-              <button ref={star === 1 ? firstStar : undefined} key={star} type="button" aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`} aria-pressed={draft.stars === star} onClick={() => setDraft({ ...draft, stars: draft.stars === star ? 0 : star })} className="grid size-11 cursor-pointer place-items-center text-[25px] leading-none text-amber">
-                {star <= draft.stars ? '★' : '☆'}
+              <button key={star} type="button" aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`} aria-pressed={draft.stars === star} onClick={() => setDraft({ ...draft, stars: draft.stars === star ? 0 : star })} className="group grid size-11 cursor-pointer place-items-center">
+                <img src={`${import.meta.env.BASE_URL}marks/star.png`} alt="" draggable={false} className={`size-9 object-contain transition-[filter,opacity,scale] group-hover:scale-115 ${star <= draft.stars ? '' : 'opacity-35 grayscale brightness-0'}`} />
               </button>
             ))}
           </div>
           <div className="flex w-full items-center gap-3">
-            <label className="relative min-w-0 flex-1 border-b border-secondary">
-              <span className="sr-only">Film note, 42 characters maximum</span>
-              <input value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} maxLength={42} placeholder="A little note…" className="h-11 w-full pr-[52px] text-sm placeholder:text-secondary" />
-              <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 flex h-11 items-center text-sm text-secondary">{draft.note.length}/42</span>
-            </label>
-            <button className="min-h-11 min-w-11 cursor-pointer text-sm font-semibold text-amber underline underline-offset-4">Done</button>
+          <label className="relative min-w-0 flex-1 border-b border-secondary">
+            <span className="sr-only">Film note, 42 characters maximum</span>
+            <input value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} maxLength={42} placeholder="A little note…" className="h-11 w-full pr-[52px] text-sm placeholder:text-secondary" />
+            <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 flex h-11 items-center text-sm text-secondary">{draft.note.length}/42</span>
+          </label>
+          <button className="min-h-11 shrink-0 cursor-pointer text-sm font-semibold text-amber underline underline-offset-4">{draft.stars || draft.note.trim() ? 'Done' : 'Not now'}</button>
           </div>
         </form>
       ) : current ? (
@@ -377,22 +383,6 @@ function SwipeScreen() {
         </div>
       ) : null}
 
-      <footer className="mt-auto flex h-[68px] w-full flex-col items-center justify-end">
-        {!rating && !pending && previous?.mark === 'seen' && (
-          <div key={previousIndex} role="group" aria-label={`Rate ${films[previousIndex].title}`} className="flex flex-col items-center [animation:rise_500ms_ease-out_both]">
-            <p className="font-hand text-[27px] leading-none text-amber">
-              {previous.stars ? 'you gave' : 'how was'} {films[previousIndex].title}{previous.stars ? '' : '?'}
-            </p>
-            <div className="flex">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button ref={star === 1 ? ratingButton : undefined} key={star} type="button" aria-label={`Rate ${star} out of 5`} onClick={() => openRating(star)} className="group grid size-11 cursor-pointer place-items-center">
-                  <img src={`${import.meta.env.BASE_URL}marks/star.png`} alt="" draggable={false} className={`size-8 object-contain transition-[filter,opacity,scale] group-hover:scale-115 group-hover:opacity-100 group-hover:filter-none ${star <= (previous.stars ?? 0) ? '' : 'opacity-40 grayscale brightness-0'}`} />
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </footer>
     </main>
   )
 }
