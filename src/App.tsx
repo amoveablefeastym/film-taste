@@ -1,0 +1,396 @@
+import { useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent, PointerEvent } from 'react'
+import { films } from './films'
+import type { Film } from './films'
+import Profile from './Profile'
+import Library from './Library'
+import { loadHistory, saveHistory } from './filmHistory'
+import type { Mark } from './filmHistory'
+
+const actions = [
+  { id: 'want', label: 'Want to', ink: 'later' },
+  { id: 'skip', label: 'Skip', ink: 'pass' },
+  { id: 'seen', label: 'Seen it', ink: 'seen' },
+] as const
+
+type Drag = { x: number; y: number }
+const origin: Drag = { x: 0, y: 0 }
+const threshold = 80
+const filmStillSheet = `${import.meta.env.BASE_URL}film-stills.webp`
+const markImages: Partial<Record<Mark, string>> = {}
+const slots = [null, ...films, null]
+
+function interpret({ x, y }: Drag): { mark: Mark | null; distance: number } {
+  if (Math.abs(x) >= Math.abs(y) && x !== 0) return { mark: x > 0 ? 'seen' : 'want', distance: Math.abs(x) }
+  return y > 0 ? { mark: 'skip', distance: y } : { mark: null, distance: 0 }
+}
+
+function Ink({ mark }: { mark: Mark }) {
+  const [failedSrc, setFailedSrc] = useState<string>()
+  const image = markImages[mark]
+  return image && image !== failedSrc ? (
+    <img src={image} alt="" draggable={false} onError={() => setFailedSrc(image)} className="size-full object-contain" />
+  ) : (
+    <span className="font-hand leading-none">{actions.find(({ id }) => id === mark)?.ink}</span>
+  )
+}
+
+function Still({ film, blank = false }: { film: Film; blank?: boolean }) {
+  const [failed, setFailed] = useState(false)
+  if (blank) return <div className="absolute inset-0 bg-stock" />
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-page shadow-[0_0_0_1px_#2a1c16]">
+      {failed ? (
+        <span className="grid h-full place-items-center px-4 text-center text-sm text-secondary">Still unavailable</span>
+      ) : (
+        <img
+          src={filmStillSheet}
+          alt={film.description}
+          draggable={false}
+          onError={() => setFailed(true)}
+          className="pointer-events-none absolute h-[400%] w-[200%] max-w-none select-none"
+          style={{ left: `${(film.still % 2) * -100}%`, top: `${Math.floor(film.still / 2) * -100}%` }}
+        />
+      )}
+    </div>
+  )
+}
+
+function Sprockets() {
+  return (
+    <div aria-hidden="true" className="flex h-full flex-col items-center justify-around py-1">
+      {Array.from({ length: 7 }, (_, i) => <span key={i} className="h-[15px] w-[11px] rounded-[2px] border border-[#2c1e17] bg-page shadow-[inset_0_1px_2px_#060404]" />)}
+    </div>
+  )
+}
+
+function FilmGrain() {
+  return (
+    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 size-full opacity-[.24] mix-blend-soft-light">
+      <defs>
+        <filter id="film-grain">
+          <feTurbulence type="fractalNoise" baseFrequency=".83" numOctaves={3} seed={17} stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+      </defs>
+      <rect width="100%" height="100%" filter="url(#film-grain)" />
+    </svg>
+  )
+}
+
+const destinations = [
+  { id: 'swipe', href: '#/', label: 'Swipe' },
+  { id: 'films', href: '#/films', label: 'Your films' },
+  { id: 'profile', href: '#/profile', label: 'Profile' },
+] as const
+
+type Destination = typeof destinations[number]['id']
+
+function AppNavigation({ active }: { active: Destination }) {
+  const light = active === 'profile'
+  return (
+    <nav aria-label="Main navigation" className={`fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] ${light ? 'border-[#cbbdb5] bg-profile-paper text-profile-ink' : 'border-[#543a2e] bg-page text-secondary'}`}>
+      <ul className="mx-auto grid h-[59px] max-w-[560px] grid-cols-3 px-2">
+        {destinations.map(({ id, href, label }) => (
+          <li key={id} className="min-w-0">
+            <a href={href} aria-current={active === id ? 'page' : undefined} className={`group relative flex h-full items-center justify-center px-1 text-center text-sm font-semibold focus-visible:outline-offset-[-4px] ${light ? 'hover:text-profile-red aria-[current=page]:text-profile-red' : 'hover:text-paper aria-[current=page]:text-amber'}`}>
+              <span aria-hidden="true" className="absolute top-0 left-1/2 hidden h-0.5 w-7 -translate-x-1/2 bg-current group-aria-[current=page]:block" />
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+export default function App() {
+  const [route, setRoute] = useState(() => window.location.hash)
+  const choosingFilms = route === '#/films/select'
+  const active: Destination = route === '#/profile' ? 'profile' : route === '#/films' || route === '#/profile/films' || choosingFilms ? 'films' : 'swipe'
+
+  useEffect(() => {
+    const updateRoute = () => setRoute(window.location.hash)
+    window.addEventListener('hashchange', updateRoute)
+    return () => window.removeEventListener('hashchange', updateRoute)
+  }, [])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [route])
+
+  return (
+    <div className={`min-h-svh pb-[var(--app-nav)] [--app-nav:calc(60px+env(safe-area-inset-bottom))] [--screen-height:calc(100svh-var(--app-nav))] ${active === 'profile' ? 'bg-profile-paper' : 'bg-page'}`}>
+      {active === 'profile' ? <Profile /> : active === 'films' ? <Library key={choosingFilms ? 'select' : 'browse'} startSelecting={choosingFilms} /> : <SwipeScreen />}
+      <AppNavigation active={active} />
+    </div>
+  )
+}
+
+function SwipeScreen() {
+  const [history, setHistory] = useState(loadHistory)
+  const [drag, setDrag] = useState(origin)
+  const [dragging, setDragging] = useState(false)
+  const [pending, setPending] = useState<Mark | null>(null)
+  const [ratingIndex, setRatingIndex] = useState<number | null>(null)
+  const [draft, setDraft] = useState({ stars: 0, note: '' })
+  const gesture = useRef<{ x: number; y: number; time: number; pointer: number } | null>(null)
+  const timers = useRef<number[]>([])
+  const locked = useRef(false)
+  const firstStar = useRef<HTMLButtonElement>(null)
+  const ratingButton = useRef<HTMLButtonElement>(null)
+  const seenButton = useRef<HTMLButtonElement>(null)
+  const undoButton = useRef<HTMLButtonElement>(null)
+  const focusAfterRating = useRef(false)
+  const index = ratingIndex ?? history.length
+  const current = films[index]
+  const rating = ratingIndex !== null
+  const previousIndex = history.length - 1
+  const previous = history[previousIndex]
+  const { mark: liveMark, distance } = interpret(drag)
+  const progress = Math.min(distance / threshold, 1)
+  const highlight = pending ?? liveMark
+  const highlightProgress = pending ? 1 : progress
+
+  useEffect(() => {
+    saveHistory(history)
+  }, [history])
+
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), [])
+
+  useEffect(() => {
+    if (rating) firstStar.current?.focus({ preventScroll: true })
+    else if (focusAfterRating.current) {
+      focusAfterRating.current = false
+      ;(ratingButton.current ?? seenButton.current ?? undoButton.current)?.focus({ preventScroll: true })
+    }
+  }, [rating])
+
+  function commit(mark: Mark) {
+    if (locked.current || rating || !current) return
+    locked.current = true
+    setDragging(false)
+    setDrag(origin)
+    const nextHistory = [...history, { mark }]
+    saveHistory(nextHistory)
+    const advance = () => {
+      setHistory(nextHistory)
+      setPending(null)
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      advance()
+      locked.current = false
+    } else {
+      setPending(mark)
+      timers.current = [
+        window.setTimeout(advance, 210),
+        window.setTimeout(() => { locked.current = false; timers.current = [] }, 510),
+      ]
+    }
+  }
+
+  function start(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0 || locked.current || rating || !current) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    gesture.current = { x: event.clientX, y: event.clientY, time: performance.now(), pointer: event.pointerId }
+    setDragging(true)
+  }
+
+  function move(event: PointerEvent<HTMLDivElement>) {
+    const start = gesture.current
+    if (!start || start.pointer !== event.pointerId) return
+    setDrag({ x: event.clientX - start.x, y: event.clientY - start.y })
+  }
+
+  function end(event: PointerEvent<HTMLDivElement>, cancelled = false) {
+    const start = gesture.current
+    if (!start || start.pointer !== event.pointerId) return
+    gesture.current = null
+    setDragging(false)
+    setDrag(origin)
+    if (cancelled) return
+    const { mark, distance } = interpret({ x: event.clientX - start.x, y: event.clientY - start.y })
+    const speed = distance / Math.max(performance.now() - start.time, 1)
+    if (mark && (distance >= threshold || (distance >= 24 && speed >= 0.55))) commit(mark)
+  }
+
+  function undo() {
+    if (locked.current || rating || gesture.current || !history.length) return
+    setHistory((items) => items.slice(0, -1))
+  }
+
+  function openRating() {
+    if (locked.current || gesture.current || previous?.mark !== 'seen') return
+    setDraft({ stars: previous.stars ?? 0, note: previous.note ?? '' })
+    setRatingIndex(previousIndex)
+  }
+
+  function finishRating(save: boolean) {
+    if (ratingIndex === null) return
+    if (save) {
+      setHistory((items) => items.map((item, i) => i === ratingIndex ? {
+        ...item, stars: draft.stars || undefined, note: draft.note.trim(),
+      } : item))
+    }
+    focusAfterRating.current = true
+    setRatingIndex(null)
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === 'Escape' && rating) {
+      finishRating(false)
+      return
+    }
+    if (rating || event.repeat || event.altKey || event.ctrlKey || event.metaKey || gesture.current) return
+    const mark = event.key === 'ArrowLeft' ? 'want' : event.key === 'ArrowRight' ? 'seen' : event.key === 'ArrowDown' ? 'skip' : null
+    if (mark) {
+      event.preventDefault()
+      commit(mark)
+    }
+  }
+
+  return (
+    <main onKeyDown={onKeyDown} className="mx-auto flex min-h-[var(--screen-height)] w-full max-w-[390px] flex-col items-center text-center">
+      <p id="gesture-help" className="sr-only">Swipe left to mark Want to, right for Seen it, or down to skip. You can also use the arrow keys or the buttons below.</p>
+      <section aria-label="Film strip" aria-describedby="gesture-help" className="relative isolate h-[clamp(390px,calc(var(--screen-height)-252px),528px)] w-[calc(100%-48px)] overflow-hidden bg-stock shadow-[inset_1px_0_#2b1c17,inset_-1px_0_#2b1c17] [--pitch:calc(var(--still)+14px)] [--still:min(240px,calc((100vw_-_104px)*0.83916))] [--track-top:calc(50%_-_var(--still)/2_-_var(--pitch))]">
+        <FilmGrain />
+        <div
+          className="absolute inset-x-0 top-[var(--track-top)] transition-transform duration-300 ease-[cubic-bezier(.22,.72,.24,1)]"
+          style={{ transform: `translateY(calc(var(--pitch) * ${-index}))` }}
+        >
+          {slots.map((film, slot) => {
+            const filmIndex = slot - 1
+            const active = filmIndex === index
+            const entry = history[filmIndex]
+            const peek = Math.abs(filmIndex - index) <= 1
+            const canRate = peek && !rating && filmIndex === previousIndex && entry?.mark === 'seen'
+            const storedNote = rating && active ? draft.note : entry?.note
+            return (
+              <div key={film?.title ?? (slot === 0 ? 'leader' : 'end')} className="relative grid h-[var(--pitch)] grid-cols-[28px_minmax(0,1fr)_28px] items-start">
+                <Sprockets />
+                {film && (
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-x-[29px] bottom-0 flex h-[14px] items-center justify-between font-mono text-xs leading-none tracking-[.08em] text-[#a97950]">
+                    <span>{String(slot).padStart(2, '0')}A</span>
+                    <span>35 MM</span>
+                  </div>
+                )}
+                <div
+                  aria-hidden={!peek || undefined}
+                  onPointerDown={active && film ? start : undefined}
+                  onPointerMove={active && film ? move : undefined}
+                  onPointerUp={active && film ? end : undefined}
+                  onPointerCancel={active && film ? (event) => end(event, true) : undefined}
+                  onLostPointerCapture={active && film ? (event) => end(event, true) : undefined}
+                  className={`relative h-[var(--still)] select-none ${active ? 'z-10' : ''} ${active && film && !rating ? 'touch-none cursor-grab active:cursor-grabbing' : ''} ${dragging && active ? '' : 'transition-transform duration-[210ms] ease-[cubic-bezier(.2,1.28,.45,1)]'}`}
+                  style={active ? { transform: `translate(${drag.x * 0.78}px, ${drag.y * 0.72}px) rotate(${Math.max(-12, Math.min(12, drag.x / 13))}deg)` } : undefined}
+                >
+                  {film ? <Still film={film} blank={entry?.mark === 'skip'} /> : slot === 0 ? (
+                    <div aria-hidden="true" className="contents"><Still film={films[7]} /></div>
+                  ) : (
+                    <div className="absolute inset-0 grid place-items-center bg-page">
+                      <span className="font-title text-[38px] italic text-paper">Fin.</span>
+                    </div>
+                  )}
+                  {!active && <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-stock/60 backdrop-saturate-[.7]" />}
+                  {entry && !rating && !canRate && !(active && pending) && (
+                    <span aria-label={actions.find(({ id }) => id === entry.mark)?.label} role="img" className="absolute right-2 bottom-2 flex h-9 min-w-9 items-center justify-center bg-stock px-1.5 text-[26px] text-amber">
+                      <Ink mark={entry.mark} />
+                    </span>
+                  )}
+                  {(canRate || (storedNote && entry?.mark === 'seen')) && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0">
+                      {storedNote && entry?.mark === 'seen' && (
+                        <span className={`ml-2 block w-fit max-w-[calc(100%-64px)] -rotate-2 bg-stock/90 px-2 py-1 text-left font-hand text-[25px] leading-[.86] break-words text-paper ${canRate ? 'mb-2' : 'mb-3'}`}>{storedNote}</span>
+                      )}
+                      {canRate && (
+                        <button ref={ratingButton} type="button" onClick={openRating} className="group pointer-events-auto flex min-h-14 w-full cursor-pointer items-center justify-between gap-2 border-t border-[#39271d] bg-stock px-3 py-1.5 text-left text-paper focus-visible:outline-offset-[-3px]">
+                          <span className="grid min-w-0 gap-0.5">
+                            <span className="text-sm leading-[18px] text-secondary">{film?.title}</span>
+                            <span className="flex flex-wrap items-baseline gap-x-2 text-base leading-5 font-semibold">
+                              {entry.stars && (
+                                <>
+                                  <span className="text-sm tabular-nums text-secondary" aria-hidden="true">{entry.stars}/5 ·</span>
+                                  <span className="sr-only">{entry.stars} out of 5. </span>
+                                </>
+                              )}
+                              <span className="underline decoration-amber underline-offset-4 group-hover:text-amber">{entry.stars || entry.note ? 'Edit rating' : 'Rate previous film'}</span>
+                            </span>
+                          </span>
+                          <span aria-hidden="true" className="shrink-0 text-[26px] text-amber"><Ink mark="seen" /></span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {active && highlight && (
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute flex items-center justify-center text-amber ${pending ? 'right-2 bottom-2 h-9 min-w-9 bg-stock px-1.5 text-[26px] transition-[top,left,transform,font-size] duration-[210ms]' : 'top-1/2 left-1/2 h-[116px] w-[148px] -translate-1/2 text-[86px]'} `}
+                      style={pending ? { animation: 'ink-settle 210ms cubic-bezier(.2,.8,.3,1) both' } : {
+                        clipPath: highlight === 'skip' ? `inset(0 0 ${(1 - progress) * 100}% 0)` : highlight === 'want' ? `inset(0 0 0 ${(1 - progress) * 100}%)` : `inset(0 ${(1 - progress) * 100}% 0 0)`,
+                        textShadow: '0 2px 5px #060404',
+                      }}
+                    >
+                      <Ink mark={highlight} />
+                    </div>
+                  )}
+                </div>
+                <Sprockets />
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <div aria-live="polite" aria-atomic="true" className="mt-[27px] w-full px-5">
+        <h1 className="font-title text-[32px] leading-[1.12] font-medium tracking-[-0.035em]">{current?.title ?? 'End of the reel'}</h1>
+        <p className="mt-[9px] text-[15px] leading-5 text-secondary">
+          {current ? <>{current.year}<span className="mx-2.5" aria-hidden="true">·</span>{current.director}</> : 'All eight films marked.'}
+        </p>
+      </div>
+
+      {rating ? (
+        <form className="mt-3 flex w-full max-w-[342px] flex-col items-center px-4" onSubmit={(event) => { event.preventDefault(); finishRating(true) }}>
+          <div role="group" aria-label="Rating out of five" className="flex">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button ref={star === 1 ? firstStar : undefined} key={star} type="button" aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`} aria-pressed={draft.stars === star} onClick={() => setDraft({ ...draft, stars: draft.stars === star ? 0 : star })} className="grid size-11 cursor-pointer place-items-center text-[25px] leading-none text-amber">
+                {star <= draft.stars ? '★' : '☆'}
+              </button>
+            ))}
+          </div>
+          <div className="flex w-full items-center gap-3">
+            <label className="relative min-w-0 flex-1 border-b border-secondary">
+              <span className="sr-only">Film note, 42 characters maximum</span>
+              <input value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} maxLength={42} placeholder="A little note…" className="h-11 w-full pr-[52px] text-sm placeholder:text-secondary" />
+              <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 flex h-11 items-center text-sm text-secondary">{draft.note.length}/42</span>
+            </label>
+            <button className="min-h-11 min-w-11 cursor-pointer text-sm font-semibold text-amber underline underline-offset-4">Done</button>
+          </div>
+        </form>
+      ) : current ? (
+        <div aria-label="Mark film" role="group" className="mt-[28px] grid w-[calc(100%-48px)] grid-cols-3 gap-2">
+          {actions.map(({ id, label }) => {
+            const selected = highlight === id
+            return (
+              <button
+                key={id}
+                ref={id === 'seen' ? seenButton : undefined}
+                type="button"
+                onClick={() => { if (!gesture.current) commit(id) }}
+                className="group flex min-h-[76px] min-w-11 cursor-pointer flex-col items-center justify-center gap-0.5 text-sm font-medium text-paper hover:text-amber"
+              >
+                <span aria-hidden="true" className={`flex h-12 w-[70px] items-center justify-center text-[41px] text-amber motion-safe:transition-[transform,opacity] motion-safe:duration-150 ${id === 'want' ? '-rotate-[9deg]' : id === 'seen' ? '-rotate-[6deg]' : '-rotate-[3deg]'}`} style={{ scale: selected ? 1 + highlightProgress * 0.23 : 1, opacity: highlight && !selected ? 1 - highlightProgress * 0.53 : 1 }}>
+                  <Ink mark={id} />
+                </span>
+                <span style={{ color: highlight && !selected ? 'var(--color-secondary)' : undefined }}>{label}</span>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+
+      <footer className="mt-auto flex items-center pt-3 pb-2">
+        {!rating && <button ref={undoButton} type="button" onClick={undo} disabled={!history.length} className="min-h-11 min-w-11 px-3 text-sm text-secondary underline decoration-current/65 underline-offset-[5px] enabled:cursor-pointer enabled:hover:text-paper">Undo last</button>}
+      </footer>
+    </main>
+  )
+}
