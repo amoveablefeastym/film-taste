@@ -263,7 +263,7 @@ function SwipeScreen() {
   return (
     <main onKeyDown={onKeyDown} className="mx-auto flex min-h-[var(--screen-height)] w-full max-w-[390px] flex-col items-center text-center">
       <p id="gesture-help" className="sr-only">Swipe left to mark Want to, right for Seen it, or down to skip. You can also use the arrow keys or the buttons below.</p>
-      <section aria-label="Film strip" aria-describedby="gesture-help" className="relative isolate h-[var(--strip)] w-[calc(100%-16px)] overflow-hidden bg-stock shadow-[inset_1px_0_#2b1c17,inset_-1px_0_#2b1c17] [--pitch:calc(var(--still)+14px)] [--strip:clamp(390px,calc(var(--screen-height)_-_212px),580px)] [--still:clamp(240px,calc(var(--strip)_-_200px),380px)] [--track-top:calc(50%_-_var(--still)/2_-_var(--pitch))]">
+      <section aria-label="Film strip" aria-describedby="gesture-help" className="relative isolate h-[var(--strip)] w-[calc(100%-16px)] overflow-hidden bg-stock shadow-[inset_1px_0_#2b1c17,inset_-1px_0_#2b1c17] [--pitch:calc(var(--still)+14px)] [--strip:clamp(340px,calc(var(--screen-height)_-_262px),580px)] [--still:clamp(240px,calc(var(--strip)_-_200px),380px)] [--track-top:calc(50%_-_var(--still)/2_-_var(--pitch))]">
         <FilmGrain />
         <div
           className="absolute inset-x-0 top-[var(--track-top)] transition-transform duration-300 ease-[cubic-bezier(.22,.72,.24,1)]"
@@ -339,11 +339,10 @@ function SwipeScreen() {
         <p className="mt-1 text-[15px] leading-5 text-secondary">
           {current ? <>{current.year}<span className="mx-2.5" aria-hidden="true">·</span>{current.director}</> : 'All eight films marked.'}
         </p>
-        {<button ref={undoButton} type="button" onClick={undo} disabled={!history.length} className="absolute right-3 bottom-[-12px] min-h-11 min-w-11 text-sm text-secondary underline underline-offset-[5px] enabled:cursor-pointer enabled:hover:text-paper disabled:invisible">Undo</button>}
       </div>
 
       {rating ? (
-        <form className="mt-2 flex w-full max-w-[342px] flex-col items-center px-4 [animation:rise_350ms_ease-out_both]" onSubmit={(event) => { event.preventDefault(); finishRating(true) }}>
+        <form id="rating-form" className="mt-2 flex w-full max-w-[342px] flex-col items-center px-4 [animation:rise_350ms_ease-out_both]" onSubmit={(event) => { event.preventDefault(); finishRating(true) }}>
           <p className="font-hand text-[30px] leading-none text-amber">how was it?</p>
           <div ref={starGroup} tabIndex={-1} role="group" aria-label="Rating out of five" className="flex !outline-none">
             {[1, 2, 3, 4, 5].map((star) => (
@@ -352,14 +351,11 @@ function SwipeScreen() {
               </button>
             ))}
           </div>
-          <div className="flex w-full items-center gap-3">
-          <label className="relative min-w-0 flex-1 border-b border-secondary">
+          <label className="relative w-full border-b border-secondary">
             <span className="sr-only">Film note, 42 characters maximum</span>
-            <input value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} maxLength={42} placeholder="A little note…" className="h-11 w-full pr-[52px] text-sm placeholder:text-secondary" />
-            <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 flex h-11 items-center text-sm text-secondary">{draft.note.length}/42</span>
+            <input value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} maxLength={42} placeholder="A little note…" className="h-10 w-full pr-[52px] text-sm placeholder:text-secondary" />
+            <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 flex h-10 items-center text-sm text-secondary">{draft.note.length}/42</span>
           </label>
-          <button className="min-h-11 shrink-0 cursor-pointer text-sm font-semibold text-amber underline underline-offset-4">{draft.stars || draft.note.trim() ? 'Done' : 'Not now'}</button>
-          </div>
         </form>
       ) : current ? (
         <div aria-label="Mark film" role="group" className="mt-2.5 grid w-[calc(100%-48px)] grid-cols-3 gap-2">
@@ -383,6 +379,10 @@ function SwipeScreen() {
         </div>
       ) : null}
 
+      <footer className="mt-auto flex h-12 w-[calc(100%-48px)] shrink-0 items-center justify-between border-t border-[#cbbdb5] text-sm font-semibold">
+        <button ref={undoButton} type="button" onClick={undo} disabled={!history.length} className="min-h-11 min-w-11 text-left text-secondary enabled:cursor-pointer enabled:hover:text-paper disabled:opacity-35">← Undo</button>
+        {rating && <button type="submit" form="rating-form" className="min-h-11 min-w-11 cursor-pointer text-right text-amber">{draft.stars || draft.note.trim() ? 'Save' : 'Next film'} →</button>}
+      </footer>
     </main>
   )
 }
