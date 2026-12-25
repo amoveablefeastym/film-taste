@@ -356,7 +356,7 @@ function SwipeScreen() {
           <div ref={starGroup} tabIndex={-1} role="group" aria-label="Rating out of five" className="flex !outline-none">
             {[1, 2, 3, 4, 5].map((star) => (
               <button key={star} type="button" aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`} aria-pressed={draft.stars === star} onClick={() => setDraft({ ...draft, stars: draft.stars === star ? 0 : star })} className="group grid size-11 cursor-pointer place-items-center">
-                <img src={`${import.meta.env.BASE_URL}marks/star.png`} alt="" draggable={false} className={`size-9 object-contain transition-[filter,opacity,scale] group-hover:scale-115 ${star <= draft.stars ? '' : 'opacity-35 grayscale brightness-0'}`} />
+                <img src={`${import.meta.env.BASE_URL}marks/star.png`} alt="" draggable={false} className={`size-9 object-contain transition-[filter,opacity,scale] group-hover:scale-115 ${star <= draft.stars ? '' : 'star-off opacity-35'}`} />
               </button>
             ))}
           </div>
@@ -379,7 +379,7 @@ function SwipeScreen() {
                 className="group flex min-h-[72px] min-w-11 cursor-pointer flex-col items-center justify-center gap-0.5 text-sm font-medium text-paper hover:text-amber"
               >
                 <span aria-hidden="true" className={`flex h-12 w-[70px] items-center justify-center text-[41px] text-amber motion-safe:transition-[transform,opacity] motion-safe:duration-150 ${id === 'want' ? '-rotate-[9deg]' : id === 'seen' ? '-rotate-[6deg]' : '-rotate-[3deg]'}`} style={{ scale: selected ? 1 + highlightProgress * 0.23 : 1, opacity: highlight && !selected ? 1 - highlightProgress * 0.53 : 1 }}>
-                  <Ink mark={id} dark />
+                  <Ink mark={id} />
                 </span>
                 <span style={{ color: highlight && !selected ? 'var(--color-secondary)' : undefined }}>{label}</span>
               </button>

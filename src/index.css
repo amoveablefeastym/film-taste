@@ -90,7 +90,7 @@
 @property --wash {
   syntax: '<color>';
   inherits: true;
-  initial-value: #f4f3f0;
+  initial-value: #463c36;
 }
 
 :root {
@@ -98,9 +98,25 @@
 }
 
 .bg-wash {
-  background: linear-gradient(to bottom, var(--wash) 60%, color-mix(in srgb, var(--wash) 85%, var(--color-page))) fixed;
-  /* Darker ink so small text stays readable on the colour. */
-  --color-secondary: #2b2522;
-  --color-amber: #6d0f04;
-  --color-profile-red: #6d0f04;
+  background: var(--wash);
+  color: #fff;
+  /* White text on a muted, darkened colour from the still. */
+  --color-paper: #fff;
+  --color-secondary: rgb(255 255 255 / 0.74);
+  --color-amber: #ffc978;
+  --color-profile-red: #ffc978;
+  --color-profile-ink: #fff;
+}
+
+.bg-wash footer,
+nav.bg-wash {
+  border-color: rgb(255 255 255 / 0.2);
+}
+
+.bg-wash .star-off {
+  filter: brightness(0) invert(1);
+}
+
+.bg-wash [aria-label="Mark film"] img {
+  filter: brightness(0) invert(1);
 }
