@@ -96,7 +96,7 @@ export default function FilmPage({ id }: { id: number }) {
           </svg>
           <span className="font-hand text-[58px] leading-none" aria-label={`Average ${average.toFixed(1)} out of 5`}>{average.toFixed(1)}</span>
         </div>
-        <p className="text-right font-hand text-[24px] leading-[.95]">{total.toLocaleString('en-US')} people rated it<br />most gave it <span className="text-amber">{'★'.repeat(common)}</span></p>
+        <p className="text-right text-sm leading-6">{total.toLocaleString('en-US')} people rated it<br />most gave it <span className="text-amber">{'★'.repeat(common)}</span></p>
       </div>
 
       <section aria-label="Your take" className="mt-5 px-5">
@@ -112,7 +112,7 @@ export default function FilmPage({ id }: { id: number }) {
                 ))}
               </div>
             </div>
-            <input aria-label="Your note" value={entry.note ?? ''} maxLength={42} placeholder="write a little note…" onChange={(event) => save({ ...entry, note: event.target.value })} className="mt-1 h-11 w-full border-b border-white/35 font-hand text-[28px] placeholder:text-secondary" />
+            <input aria-label="Your note" value={entry.note ?? ''} maxLength={42} placeholder="write a little note…" onChange={(event) => save({ ...entry, note: event.target.value })} className="mt-2 h-11 w-full border-b border-white/35 text-base placeholder:text-secondary" />
           </>
         ) : canMark ? (
           <div className="flex justify-center gap-14">
@@ -171,7 +171,7 @@ export default function FilmPage({ id }: { id: number }) {
             return (
               <li key={review.name} className={`relative bg-[#f6f1e7] px-4 pt-5 pb-2 text-[#161314] shadow-[0_8px_18px_rgb(0_0_0/.35)] ${tilts[i % tilts.length]}`}>
                 <span aria-hidden="true" className="absolute -top-2.5 left-1/2 h-5 w-16 -translate-x-1/2 -rotate-2 bg-[#e9dcb6]/85" />
-                <p className="font-hand text-[28px] leading-[.95]">{review.text}</p>
+                <p className="text-base leading-relaxed">{review.text}</p>
                 <div className="mt-2 flex items-center gap-2 text-sm">
                   <span className="font-semibold">{review.name}{review.friend && <span className="font-normal text-[#8a1405]"> · friend</span>}</span>
                   <span role="img" aria-label={`${review.stars} out of 5 stars`} className="text-[#b01c0a]">{'★'.repeat(review.stars)}</span>
