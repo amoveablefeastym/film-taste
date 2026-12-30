@@ -256,6 +256,8 @@ export default function Library({ startSelecting = false }: { startSelecting?: b
               </>
             )}
 
+            {!swapping && <a href={`#/film/${active}`} className={`${textAction} mt-3`}>See what others said →</a>}
+
             {!swapping && (
               <section aria-label="Playlists" className="mt-5">
                 <p className="text-sm font-semibold">Add to playlist</p>

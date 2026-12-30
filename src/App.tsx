@@ -4,6 +4,7 @@ import type { KeyboardEvent, PointerEvent } from 'react'
 import { films } from './films'
 import type { Film } from './films'
 import Profile from './Profile'
+import FilmPage from './FilmPage'
 import Library from './Library'
 import { loadHistory, saveHistory } from './filmHistory'
 import type { Mark } from './filmHistory'
@@ -93,10 +94,10 @@ const destinations = [
 
 type Destination = typeof destinations[number]['id']
 
-function AppNavigation({ active }: { active: Destination }) {
+function AppNavigation({ active, tinted }: { active: Destination; tinted: boolean }) {
   const light = true
   return (
-    <nav aria-label="Main navigation" className={`fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] ${light ? `border-[#cbbdb5] ${active === 'swipe' ? 'bg-wash' : 'bg-profile-paper'} text-profile-ink` : 'border-[#cbbdb5] bg-page text-secondary'}`}>
+    <nav aria-label="Main navigation" className={`fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] ${light ? `border-[#cbbdb5] ${tinted ? 'bg-wash' : 'bg-profile-paper'} text-profile-ink` : 'border-[#cbbdb5] bg-page text-secondary'}`}>
       <ul className="mx-auto grid h-[59px] max-w-[560px] grid-cols-3 px-2">
         {destinations.map(({ id, href, label }) => (
           <li key={id} className="min-w-0">
@@ -114,7 +115,10 @@ function AppNavigation({ active }: { active: Destination }) {
 export default function App() {
   const [route, setRoute] = useState(() => window.location.hash)
   const choosingFilms = route === '#/films/select'
-  const active: Destination = route === '#/profile' ? 'profile' : route === '#/films' || route === '#/profile/films' || choosingFilms ? 'films' : 'swipe'
+  const filmMatch = route.match(/^#\/film\/(\d+)$/)
+  const filmId = filmMatch && Number(filmMatch[1]) < films.length ? Number(filmMatch[1]) : null
+  const active: Destination = route === '#/profile' ? 'profile' : filmId !== null || route === '#/films' || route === '#/profile/films' || choosingFilms ? 'films' : 'swipe'
+  const tinted = active === 'swipe' || filmId !== null
 
   useEffect(() => {
     const updateRoute = () => setRoute(window.location.hash)
@@ -127,9 +131,9 @@ export default function App() {
   }, [route])
 
   return (
-    <div className={`min-h-svh pb-[var(--app-nav)] [--app-nav:calc(60px+env(safe-area-inset-bottom))] [--screen-height:calc(100svh-var(--app-nav))] ${active === 'profile' ? 'bg-profile-paper' : active === 'swipe' ? 'bg-wash' : 'bg-page'}`}>
-      {active === 'profile' ? <Profile /> : active === 'films' ? <Library key={choosingFilms ? 'select' : 'browse'} startSelecting={choosingFilms} /> : <SwipeScreen />}
-      <AppNavigation active={active} />
+    <div className={`min-h-svh pb-[var(--app-nav)] [--app-nav:calc(60px+env(safe-area-inset-bottom))] [--screen-height:calc(100svh-var(--app-nav))] ${active === 'profile' ? 'bg-profile-paper' : tinted ? 'bg-wash' : 'bg-page'}`}>
+      {filmId !== null ? <FilmPage key={filmId} id={filmId} /> : active === 'profile' ? <Profile /> : active === 'films' ? <Library key={choosingFilms ? 'select' : 'browse'} startSelecting={choosingFilms} /> : <SwipeScreen />}
+      <AppNavigation active={active} tinted={tinted} />
     </div>
   )
 }
@@ -344,7 +348,7 @@ function SwipeScreen() {
       </section>
 
       <div aria-live="polite" aria-atomic="true" className="relative mt-3 w-full px-5">
-        <h1 className="font-title text-[28px] leading-[1.12] font-medium tracking-[-0.035em]">{current?.title ?? 'End of the reel'}</h1>
+        <h1 className="font-title text-[28px] leading-[1.12] font-medium tracking-[-0.035em]">{current ? <a href={`#/film/${index}`} className="cursor-pointer">{current.title} <span aria-hidden="true" className="text-secondary">›</span></a> : 'End of the reel'}</h1>
         <p className="mt-1 text-[15px] leading-5 text-secondary">
           {current ? <>{current.year}<span className="mx-2.5" aria-hidden="true">·</span>{current.director}</> : 'All eight films marked.'}
         </p>
