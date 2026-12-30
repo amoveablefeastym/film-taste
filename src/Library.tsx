@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { films } from './films'
-import { loadHistory, saveHistory } from './filmHistory'
-import type { Entry, Mark } from './filmHistory'
+import { loadHistory } from './filmHistory'
+import type { Mark } from './filmHistory'
 import { loadProfile, saveProfile } from './profileData'
 import type { ProfileData, TopFilm } from './profileData'
 import Thumbnail from './Thumbnail'
@@ -19,56 +19,47 @@ function Perforations() {
   )
 }
 
+function savedView(): Mark | null {
+  try { return sessionStorage.getItem('film-strip.view') as Mark | null } catch { return null }
+}
+
 export default function Library({ startSelecting = false }: { startSelecting?: boolean }) {
-  const [history, setHistory] = useState(loadHistory)
+  const [history] = useState(loadHistory)
   const [profile, setProfile] = useState(loadProfile)
-  const [view, setView] = useState<Mark>(() => history.some((e) => e.mark === 'seen') || !history.some((e) => e.mark === 'want') ? 'seen' : 'want')
+  const [view, setView] = useState<Mark>(() => savedView() ?? (history.some((e) => e.mark === 'seen') || !history.some((e) => e.mark === 'want') ? 'seen' : 'want'))
   const [selected, setSelected] = useState<number[]>([])
   // Choosing several films at once: for a new playlist, or for the top four (from the profile).
   const [selecting, setSelecting] = useState<'playlist' | 'top' | null>(() => startSelecting && history.length > 0 ? 'top' : null)
-  const [active, setActive] = useState<number | null>(null)
   const [message, setMessage] = useState('')
   const [mode, setMode] = useState<'playlist' | 'replace' | null>(null)
   const [name, setName] = useState('')
   const [replaced, setReplaced] = useState<number[]>([])
-  const [swapping, setSwapping] = useState(false)
-  const [newList, setNewList] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
-  const sheet = useRef<HTMLDialogElement>(null)
   const additions = selected.filter((id) => !profile.top.some(({ film }) => film === id))
   const replacementsNeeded = Math.max(0, profile.top.length + additions.length - 4)
   const idsFor = (mark: Mark) => history.flatMap((entry, id) => entry.mark === mark ? [id] : [])
   const ids = idsFor(view)
-  const details = active === null ? null : { film: films[active], entry: history[active] }
+
+  useEffect(() => {
+    try { sessionStorage.setItem('film-strip.view', view) } catch { /* storage may be unavailable */ }
+  }, [view])
 
   useEffect(() => {
     if (mode && !dialog.current?.open) dialog.current?.showModal()
   }, [mode])
-
-  useEffect(() => {
-    if (active !== null && !sheet.current?.open) sheet.current?.showModal()
-  }, [active])
 
   function choose(id: number) {
     setMessage('')
     if (selecting) {
       setSelected((list) => list.includes(id) ? list.filter((value) => value !== id) : [...list, id])
     } else {
-      setSwapping(false)
-      setNewList('')
-      setActive(id)
+      window.location.hash = `#/film/${id}`
     }
   }
 
   function updateProfile(next: ProfileData) {
     saveProfile(next)
     setProfile(next)
-  }
-
-  function updateEntry(id: number, change: Partial<Entry>) {
-    const next = history.map((entry, i) => i === id ? { ...entry, ...change } : entry)
-    saveHistory(next)
-    setHistory(next)
   }
 
   function stopSelecting() {
@@ -106,21 +97,6 @@ export default function Library({ startSelecting = false }: { startSelecting?: b
     const incoming: TopFilm[] = additions.map((id) => ({ film: id, note: history[id].note }))
     const top = profile.top.map((item) => remove.includes(item.film) ? incoming.shift()! : item)
     finish({ ...profile, top: [...top, ...incoming] }, 'Top films updated.')
-  }
-
-  function toggleTop(id: number) {
-    if (profile.top.some(({ film }) => film === id)) updateProfile({ ...profile, top: profile.top.filter(({ film }) => film !== id) })
-    else if (profile.top.length >= 4) setSwapping(true)
-    else updateProfile({ ...profile, top: [...profile.top, { film: id, note: history[id].note }] })
-  }
-
-  function swapTop(out: number, id: number) {
-    updateProfile({ ...profile, top: profile.top.map((item) => item.film === out ? { film: id, note: history[id].note } : item) })
-    setSwapping(false)
-  }
-
-  function togglePlaylist(playlistId: string, id: number) {
-    updateProfile({ ...profile, playlists: profile.playlists.map((list) => list.id !== playlistId ? list : { ...list, films: list.films.includes(id) ? list.films.filter((film) => film !== id) : [...list.films, id] }) })
   }
 
   function createPlaylist(label: string, list: number[]) {
@@ -169,7 +145,6 @@ export default function Library({ startSelecting = false }: { startSelecting?: b
                       onClick={() => choose(id)}
                       aria-label={`${film.title}, ${markLabels[entry.mark]}${entry.stars ? `, ${entry.stars} out of 5 stars` : ''}`}
                       aria-pressed={selecting ? picked : undefined}
-                      aria-haspopup={selecting ? undefined : 'dialog'}
                       className="block w-full cursor-pointer text-center focus-visible:z-10 focus-visible:outline-amber"
                     >
                       <span className={`relative block ${picked ? 'ring-2 ring-amber' : ''}`}>
@@ -214,73 +189,6 @@ export default function Library({ startSelecting = false }: { startSelecting?: b
           {message && !selecting && <a href="#/profile" className={textAction}>View on profile</a>}
         </div>
       </div>
-
-      <dialog ref={sheet} onClose={() => setActive(null)} onClick={(event) => { if (event.target === event.currentTarget) sheet.current?.close() }} aria-labelledby="sheet-title" className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[85svh] w-full max-w-[390px] overflow-y-auto rounded-t-2xl bg-page p-0 text-paper backdrop:bg-black/60 open:[animation:rise_250ms_ease-out_both]">
-        {details && active !== null && (
-          <div className="px-6 pt-4 pb-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-amber">{markLabels[details.entry.mark]}</p>
-                <h2 id="sheet-title" className="mt-1 font-title text-[30px] leading-[1.05] tracking-[-.04em]">{details.film.title}</h2>
-                <p className="mt-1 text-sm text-secondary">{details.film.year} · {details.film.director}</p>
-              </div>
-              <button type="button" aria-label="Close" onClick={() => sheet.current?.close()} className="-mr-2 grid size-11 shrink-0 cursor-pointer place-items-center text-2xl text-secondary">×</button>
-            </div>
-
-            {swapping ? (
-              <div className="mt-4">
-                <p className="text-sm text-secondary">Your top four is full. Which one should it replace?</p>
-                <div className="mt-2 grid gap-2">
-                  {profile.top.map(({ film }) => <button key={film} type="button" className={secondaryAction} onClick={() => swapTop(film, active)}>{films[film].title}</button>)}
-                  <button type="button" className={`${textAction} cursor-pointer justify-center`} onClick={() => setSwapping(false)}>Keep them all</button>
-                </div>
-              </div>
-            ) : details.entry.mark !== 'seen' ? (
-              <div className="mt-5 grid gap-2">
-                <button type="button" className={primaryAction} onClick={() => { updateEntry(active, { mark: 'seen' }); setView('seen') }}>I’ve seen it</button>
-                {details.entry.mark === 'skip' && <button type="button" className={secondaryAction} onClick={() => { updateEntry(active, { mark: 'want' }); setView('want') }}>Want to watch</button>}
-              </div>
-            ) : (
-              <>
-                <div role="group" aria-label="Rating out of five" className="mt-4 flex">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button key={star} type="button" aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`} aria-pressed={details.entry.stars === star} onClick={() => updateEntry(active, { stars: details.entry.stars === star ? undefined : star })} className="grid size-11 cursor-pointer place-items-center">
-                      <img src={`${import.meta.env.BASE_URL}marks/star.png`} alt="" draggable={false} className={`size-9 object-contain ${star <= (details.entry.stars ?? 0) ? '' : 'opacity-35 grayscale brightness-0'}`} />
-                    </button>
-                  ))}
-                </div>
-                <input key={active} aria-label="Film note" defaultValue={details.entry.note ?? ''} maxLength={42} placeholder="Add a little note…" onChange={(event) => updateEntry(active, { note: event.target.value })} className="mt-2 h-11 w-full border-b border-[#a8968c] font-hand text-[26px] placeholder:text-secondary" />
-                <button type="button" aria-pressed={profile.top.some(({ film }) => film === active)} onClick={() => toggleTop(active)} className={`${secondaryAction} mt-4 w-full`}>
-                  {profile.top.some(({ film }) => film === active) ? '✓ In your top 4' : 'Add to top 4'}
-                </button>
-              </>
-            )}
-
-            {!swapping && <a href={`#/film/${active}`} className={`${textAction} mt-3`}>See what others said →</a>}
-
-            {!swapping && (
-              <section aria-label="Playlists" className="mt-5">
-                <p className="text-sm font-semibold">Add to playlist</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {profile.playlists.map((list) => {
-                    const on = list.films.includes(active)
-                    return <button key={list.id} type="button" aria-pressed={on} onClick={() => togglePlaylist(list.id, active)} className="min-h-11 cursor-pointer border border-[#a8968c] px-3 text-sm aria-pressed:border-amber aria-pressed:bg-amber aria-pressed:text-page">{on ? '✓ ' : '+ '}{list.name}</button>
-                  })}
-                </div>
-                <form className="mt-2 flex gap-2" onSubmit={(event) => {
-                  event.preventDefault()
-                  if (!newList.trim()) return
-                  updateProfile(createPlaylist(newList.trim(), [active]))
-                  setNewList('')
-                }}>
-                  <input aria-label="New playlist name" value={newList} maxLength={48} autoComplete="off" onChange={(event) => setNewList(event.target.value)} placeholder="New playlist…" className="h-11 min-w-0 flex-1 border-b border-[#a8968c] text-sm placeholder:text-secondary" />
-                  <button type="submit" disabled={!newList.trim()} className={secondaryAction}>Create</button>
-                </form>
-              </section>
-            )}
-          </div>
-        )}
-      </dialog>
 
       <dialog ref={dialog} onClose={() => setMode(null)} aria-labelledby="library-dialog-title" className="fixed inset-0 m-auto max-h-[calc(100svh-32px)] w-[calc(100%-40px)] max-w-[400px] overflow-y-auto border border-[#a8968c] bg-page p-5 text-paper backdrop:bg-black/75">
         {mode === 'playlist' && (
